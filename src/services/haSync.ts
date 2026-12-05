@@ -16,6 +16,49 @@ import { useSecurityStore } from "@/stores/security";
 import { useSettingsStore } from "@/stores/settings";
 import { hueSaturationHex, rgbHex, rgbHueSaturation } from "@/utils/lightColour";
 
+// Cache per store instance: tests and separate Pinia roots must not share state.
+interface SyncCache {
+  entities: Map<string, HassEntityState>;
+  areas: Map<string, string>;
+  members: Map<string, string[]>;
+  rooms: Room[];
+  baseUrl: string;
+}
+
+const syncCaches = new WeakMap<ReturnType<typeof useRoomsStore>, SyncCache>();
+const emptyAreas = new Map<string, string>();
+
+// These are small, JSON-compatible display models, not raw HA attributes.
+// Keep their references stable even when HA only changes timestamps/context.
+function retainEqual<T>(previous: T, next: T): T {
+  return JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
+}
+
+function roomMembers(
+  entities: HassEntityStates,
+  areas: Map<string, string>,
+): Map<string, string[]> {
+  const byArea = new Map<string, string[]>();
+  for (const id of Object.keys(entities)) {
+    const area = areas.get(id);
+    if (!area) continue;
+    const ids = byArea.get(area) ?? [];
+    ids.push(id);
+    byArea.set(area, ids);
+  }
+  return new Map(
+    roomBindings.map((binding) => [
+      binding.roomId,
+      [
+        ...new Set([
+          ...roomEntityIds(binding.roomId).filter((id) => entities[id]),
+          ...binding.areas.flatMap((area) => byArea.get(area) ?? []),
+        ]),
+      ],
+    ]),
+  );
+}
+
 const colourModes = new Set(["hs", "xy", "rgb", "rgbw", "rgbww"]);
 
 export function available(entity: HassEntityState | undefined): entity is HassEntityState {
@@ -127,81 +170,118 @@ function syncRoom(
   roomEntities: HassEntityState[],
   entities: HassEntityStates,
   baseUrl: string,
+  changed: (ids: (string | undefined)[]) => boolean,
+  membershipUpdated: boolean,
+  baseUrlChanged: boolean,
 ): void {
   const binding = roomBindingFor(room.id);
-  room.devices = [...new Set(binding?.deviceAllowlist)]
-    .filter((id) => !id.startsWith("light."))
-    .flatMap((id) => {
-      const entity = entities[id];
-      return entity ? [roomDevice(entity, binding?.deviceNames?.[id])] : [];
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
-  room.activityEntityIds = roomEntities.map((entity) => entity.entity_id);
-  room.deviceCount = room.devices.length;
-  room.offlineCount = room.devices.filter((device) => !device.available).length;
+  if (changed(binding?.deviceAllowlist ?? [])) {
+    room.devices = retainEqual(
+      room.devices,
+      [...new Set(binding?.deviceAllowlist)]
+        .filter((id) => !id.startsWith("light."))
+        .flatMap((id) => {
+          const entity = entities[id];
+          return entity ? [roomDevice(entity, binding?.deviceNames?.[id])] : [];
+        })
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
+  }
+  if (membershipUpdated || room.activityEntityIds === undefined)
+    room.activityEntityIds = retainEqual(
+      room.activityEntityIds,
+      roomEntities.map((entity) => entity.entity_id),
+    );
+  room.deviceCount = room.devices?.length ?? 0;
+  room.offlineCount = room.devices?.filter((device) => !device.available).length ?? 0;
   const camera = roomEntities.find((entity) => entity.entity_id.startsWith("camera."));
-  room.camera = camera
-    ? {
-        id: camera.entity_id,
-        name: entityName(camera),
-        available: available(camera) && camera.state !== "off",
-        snapshotUrl: cameraSnapshot(camera, baseUrl),
-      }
-    : undefined;
-  room.lights = (binding?.lights ?? []).flatMap((light) => {
-    const entity = entities[light.entityId];
-    if (!available(entity)) return [];
-    const modes = entity.attributes.supported_color_modes;
-    const dimmable =
-      Array.isArray(modes) && modes.some((mode) => mode !== "onoff" && mode !== "unknown");
-    const brightness = numeric(entity.attributes.brightness);
-    return [
-      {
-        id: light.lightId,
-        name: entityName(entity).trim(),
-        dimmable,
-        colour: lightColour(
-          entity,
-          room.lights.find((previous) => previous.id === light.lightId)?.colour,
-        ),
-        level:
-          entity.state === "on" ? (brightness === null ? 100 : Math.round(brightness / 2.55)) : 0,
-      },
-    ];
-  });
+  if (baseUrlChanged || membershipUpdated || changed([camera?.entity_id]))
+    room.camera = retainEqual(
+      room.camera,
+      camera
+        ? {
+            id: camera.entity_id,
+            name: entityName(camera),
+            available: available(camera) && camera.state !== "off",
+            snapshotUrl: cameraSnapshot(camera, baseUrl),
+          }
+        : undefined,
+    );
+  if (changed(binding?.lights.map((light) => light.entityId) ?? []))
+    room.lights = retainEqual(
+      room.lights,
+      (binding?.lights ?? []).flatMap((light) => {
+        const entity = entities[light.entityId];
+        if (!available(entity)) return [];
+        const modes = entity.attributes.supported_color_modes;
+        const dimmable =
+          Array.isArray(modes) && modes.some((mode) => mode !== "onoff" && mode !== "unknown");
+        const brightness = numeric(entity.attributes.brightness);
+        return [
+          {
+            id: light.lightId,
+            name: entityName(entity).trim(),
+            dimmable,
+            colour: lightColour(
+              entity,
+              room.lights.find((previous) => previous.id === light.lightId)?.colour,
+            ),
+            level:
+              entity.state === "on"
+                ? brightness === null
+                  ? 100
+                  : Math.round(brightness / 2.55)
+                : 0,
+          },
+        ];
+      }),
+    );
   const climate = binding?.climate && entities[binding.climate];
-  room.temp =
-    reading(entities, binding?.temperature) ??
-    (available(climate) ? numeric(climate.attributes.current_temperature) : null);
-  room.target = available(climate) ? numeric(climate.attributes.temperature) : null;
-  room.climateMode = available(climate)
-    ? (climate.attributes.preset_mode ?? climate.state)
-    : undefined;
+  if (changed([binding?.temperature?.entityId, binding?.climate])) {
+    room.temp =
+      reading(entities, binding?.temperature) ??
+      (available(climate) ? numeric(climate.attributes.current_temperature) : null);
+    room.target = available(climate) ? numeric(climate.attributes.temperature) : null;
+    room.climateMode = available(climate)
+      ? (climate.attributes.preset_mode ?? climate.state)
+      : undefined;
+  }
   const media = binding?.media && entities[binding.media];
-  room.media = available(media)
-    ? {
-        title: media.attributes.media_title ?? "Nothing playing",
-        output: media.attributes.source ?? entityName(media),
-        playing: media.state === "playing",
-        active: ["playing", "paused", "buffering", "on", "idle"].includes(media.state),
-      }
-    : undefined;
+  if (changed([binding?.media]))
+    room.media = retainEqual(
+      room.media,
+      available(media)
+        ? {
+            title: media.attributes.media_title ?? "Nothing playing",
+            output: media.attributes.source ?? entityName(media),
+            playing: media.state === "playing",
+            active: ["playing", "paused", "buffering", "on", "idle"].includes(media.state),
+          }
+        : undefined,
+    );
   const motion = binding?.motion && entities[binding.motion];
-  room.motion = available(motion)
-    ? {
-        active: motion.state === "on",
-        lastChanged: formatTime(motion.last_changed),
-        lastChangedAt: Date.parse(motion.last_changed),
-      }
-    : undefined;
+  if (changed([binding?.motion]))
+    room.motion = retainEqual(
+      room.motion,
+      available(motion)
+        ? {
+            active: motion.state === "on",
+            lastChanged: formatTime(motion.last_changed),
+            lastChangedAt: Date.parse(motion.last_changed),
+          }
+        : undefined,
+    );
   const vacuum = binding?.vacuum && entities[binding.vacuum];
-  room.vacuum = available(vacuum) ? { state: vacuum.state } : undefined;
+  if (changed([binding?.vacuum]))
+    room.vacuum = retainEqual(room.vacuum, available(vacuum) ? { state: vacuum.state } : undefined);
   room.meta = "";
-  room.events = [];
+  if (room.events.length) room.events = [];
 }
 
+const timeFormatter = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
 function formatTime(time: string): string {
-  return new Date(time).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return timeFormatter.format(new Date(time));
 }
 
 function entriesFrom(entities: HassEntityStates): Entry[] {
@@ -253,10 +333,35 @@ function camerasFrom(entities: HassEntityStates, baseUrl: string): Camera[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function applyEntities(entities: HassEntityStates, areas = new Map<string, string>()): void {
+export function applyEntities(entities: HassEntityStates, areas = emptyAreas): void {
   const rooms = useRoomsStore();
   const security = useSecurityStore();
   const baseUrl = useSettingsStore().url;
+  const cached = syncCaches.get(rooms);
+  const initial =
+    !cached || rooms.mode !== "live" || security.mode !== "live" || cached.rooms !== rooms.rooms;
+  const changed = new Set<string>();
+  let membershipChanged = initial;
+  const snapshot = new Map<string, HassEntityState>();
+  for (const [id, entity] of Object.entries(entities)) {
+    snapshot.set(id, entity);
+    if (initial || cached.entities.get(id) !== entity) changed.add(id);
+    if (!cached?.entities.has(id)) membershipChanged = true;
+  }
+  for (const id of cached?.entities.keys() ?? []) {
+    if (!snapshot.has(id)) {
+      changed.add(id);
+      membershipChanged = true;
+    }
+  }
+  const areasChanged =
+    initial ||
+    cached.areas.size !== areas.size ||
+    [...areas].some(([id, area]) => cached.areas.get(id) !== area);
+  const members = membershipChanged || areasChanged ? roomMembers(entities, areas) : cached.members;
+  const baseUrlChanged = initial || cached.baseUrl !== baseUrl;
+  const anyChanged = (ids: (string | undefined)[]) =>
+    initial || ids.some((id) => id !== undefined && changed.has(id));
   rooms.mode = "live";
   const washingBinding = homePageBindings.washingWeather;
   const washing = washingBinding && entities[washingBinding.entityId];
@@ -284,41 +389,68 @@ export function applyEntities(entities: HassEntityStates, areas = new Map<string
       offlineCount: 0,
     });
   }
-  const currentStates = Object.values(entities);
   for (const room of rooms.rooms) {
     const binding = roomBindingFor(room.id);
-    const explicit = new Set(roomEntityIds(room.id));
-    const roomEntities = currentStates.filter(
-      (entity) =>
-        explicit.has(entity.entity_id) ||
-        binding?.areas.includes(areas.get(entity.entity_id) ?? ""),
-    );
-    syncRoom(room, roomEntities, entities, baseUrl);
+    const ids = members.get(room.id) ?? [];
+    const previousIds = cached?.members.get(room.id) ?? [];
+    const membershipUpdated =
+      ids.length !== previousIds.length || ids.some((id, index) => id !== previousIds[index]);
+    if (
+      baseUrlChanged ||
+      membershipUpdated ||
+      anyChanged([...ids, ...roomEntityIds(room.id), ...(binding?.deviceAllowlist ?? [])])
+    ) {
+      syncRoom(
+        room,
+        ids.flatMap((id) => (entities[id] ? [entities[id]] : [])),
+        entities,
+        baseUrl,
+        anyChanged,
+        initial || membershipUpdated,
+        baseUrlChanged,
+      );
+    }
   }
 
   security.mode = "live";
-  security.entries = entriesFrom(entities);
-  security.cameras = camerasFrom(entities, baseUrl);
-  security.events = [];
+  if (anyChanged(entryBindings.flatMap((binding) => [binding.sensor, binding.lock]))) {
+    security.entries = retainEqual(security.entries, entriesFrom(entities));
+  }
+  if (baseUrlChanged || [...changed].some((id) => id.startsWith("camera."))) {
+    security.cameras = retainEqual(security.cameras, camerasFrom(entities, baseUrl));
+  }
+  if (security.events.length) security.events = [];
   const alarm = entities[securityPageBindings.alarmControlPanel];
   security.alarmState = available(alarm) ? alarm.state : null;
-  if (available(alarm)) security.secureSince = formatTime(alarm.last_changed);
+  if (anyChanged([securityPageBindings.alarmControlPanel]) && available(alarm))
+    security.secureSince = formatTime(alarm.last_changed);
   const shortcutAlarm = entities[homePageBindings.alarmControlPanel];
   security.homeShortcutAlarmAvailable =
     available(shortcutAlarm) &&
     ["armed_home", "armed_away", "disarmed"].includes(shortcutAlarm.state);
-  security.people = securityPageBindings.people.flatMap((id) => {
-    const entity = entities[id];
-    if (!entity) return [];
-    const home = available(entity) ? entity.state === "home" : undefined;
-    return [
-      {
-        id,
-        name: entityName(entity),
-        home,
-        status: home === undefined ? "UNAVAILABLE" : home ? "HOME" : "AWAY",
-        color: "#C7CEEC",
-      },
-    ];
+  if (anyChanged(securityPageBindings.people))
+    security.people = retainEqual(
+      security.people,
+      securityPageBindings.people.flatMap((id) => {
+        const entity = entities[id];
+        if (!entity) return [];
+        const home = available(entity) ? entity.state === "home" : undefined;
+        return [
+          {
+            id,
+            name: entityName(entity),
+            home,
+            status: home === undefined ? "UNAVAILABLE" : home ? "HOME" : "AWAY",
+            color: "#C7CEEC",
+          },
+        ];
+      }),
+    );
+  syncCaches.set(rooms, {
+    entities: snapshot,
+    areas: areasChanged ? new Map(areas) : cached.areas,
+    members,
+    rooms: rooms.rooms,
+    baseUrl,
   });
 }

@@ -19,6 +19,7 @@ export default defineComponent({
     imageUrl: { type: String, default: "" },
     height: { type: Number, default: 126 },
     refreshMs: { type: Number, default: 8000 },
+    suspendVideo: { type: Boolean, default: false },
     videoPreview: { type: Boolean, default: false },
     // SAFETY: Vue validates the object shape and RoomCamera supplies the negotiated MediaStream.
     videoStream: { type: Object as PropType<MediaStream | null>, default: null },
@@ -122,7 +123,7 @@ export default defineComponent({
           aria-haspopup="dialog"
           onClick={() => emit("select")}
         >
-          {props.videoPreview && (props.videoStream || !props.hlsUrl) && (
+          {props.videoPreview && !props.suspendVideo && (props.videoStream || !props.hlsUrl) && (
             <video
               class="camera__stream"
               ref={webRtcVideo}
@@ -137,7 +138,7 @@ export default defineComponent({
               onError={() => emit("videoError", "webrtc")}
             />
           )}
-          {props.videoPreview && props.hlsUrl && (
+          {props.videoPreview && !props.suspendVideo && props.hlsUrl && (
             <video
               class="camera__stream"
               ref={hlsVideo}
@@ -156,6 +157,7 @@ export default defineComponent({
               class="camera__stream"
               src={url}
               alt={`${props.name} camera`}
+              loading="lazy"
               decoding="async"
               referrerpolicy="no-referrer"
               onError={() => {

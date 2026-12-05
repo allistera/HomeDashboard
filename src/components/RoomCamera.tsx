@@ -2,6 +2,7 @@ import { defineComponent, ref, shallowRef, watch, type PropType } from "vue";
 
 import CameraModal from "@/components/CameraModal";
 import CameraTile, { type CameraTransport } from "@/components/CameraTile";
+import { useElementVisible } from "@/composables/useElementVisible";
 import { useDocumentVisible } from "@/composables/useDocumentVisible";
 import type { RoomCamera } from "@/models/rooms";
 import { requestHaHlsUrl } from "@/services/haHls";
@@ -20,12 +21,15 @@ export default defineComponent({
     // SAFETY: Vue checks the object prop; the page supplies the typed RoomCamera model.
     camera: { type: Object as PropType<RoomCamera>, required: true },
     height: { type: Number, default: 150 },
+    viewportPreview: { type: Boolean, default: false },
     livePreview: { type: Boolean, default: false },
     hlsFallbackDelayMs: { type: Number, default: undefined },
   },
   emits: ["previewState"],
   setup(props, { emit }) {
     const expanded = ref(false);
+    const container = ref<HTMLElement | null>(null);
+    const inViewport = useElementVisible(container, () => props.viewportPreview);
     const visible = useDocumentVisible();
     const stream = shallowRef<MediaStream | null>(null);
     const hlsUrl = ref("");
@@ -42,7 +46,13 @@ export default defineComponent({
     );
 
     watch(
-      () => (props.livePreview && props.camera.available && visible.value ? props.camera.id : null),
+      () =>
+        props.livePreview &&
+        props.camera.available &&
+        visible.value &&
+        (!props.viewportPreview || inViewport.value || expanded.value)
+          ? props.camera.id
+          : null,
       (entityId, _, onCleanup) => {
         if (!entityId) return;
         let session: WebRtcSession | null = null;
@@ -170,7 +180,7 @@ export default defineComponent({
     );
 
     return () => (
-      <>
+      <div ref={container} class="room-camera">
         <CameraTile
           name={props.camera.name}
           note={
@@ -184,6 +194,9 @@ export default defineComponent({
           }
           imageUrl={props.camera.available ? props.camera.snapshotUrl : undefined}
           height={props.height}
+          refreshMs={!props.viewportPreview || inViewport.value || expanded.value ? 8000 : 0}
+          // HLS cannot share a MediaStream: keep only the enlarged player attached.
+          suspendVideo={expanded.value && !!hlsUrl.value && !stream.value}
           videoPreview={previewState.value !== "off"}
           videoStream={stream.value}
           hlsUrl={hlsUrl.value}
@@ -213,12 +226,21 @@ export default defineComponent({
                   : stream.value
             }
             previewHlsUrl={activeTransport.value === "hls" || !stream.value ? hlsUrl.value : ""}
+            onPlaying={() => {
+              if (activeTransport.value === "hls" || !stream.value) previewEvents?.playing("hls");
+            }}
+            onWaiting={() => {
+              if (activeTransport.value === "hls") previewEvents?.waiting("hls");
+            }}
+            onVideoError={() => {
+              if (hlsUrl.value && !stream.value) previewEvents?.error("hls");
+            }}
             onClose={() => {
               expanded.value = false;
             }}
           />
         )}
-      </>
+      </div>
     );
   },
 });

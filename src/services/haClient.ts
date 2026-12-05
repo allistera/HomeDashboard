@@ -8,7 +8,7 @@ import {
 
 import { homePageBindings, type EntityId } from "@/config/homeAssistant";
 import { subscribeHaActivity } from "@/services/haActivity";
-import { getEntityAreas } from "@/services/haRegistry";
+import { createRegistryRefresh } from "@/services/haRegistryRefresh";
 import { applyEntities } from "@/services/haSync";
 import { openHaConnection } from "@/services/haTransport";
 import { useActivityStore } from "@/stores/activity";
@@ -63,24 +63,23 @@ export async function connectHa(): Promise<boolean> {
   connection = client;
   let entities: HassEntityStates | undefined;
   let areas = new Map<string, string>();
-  let registryRequest = 0;
   const update = () => {
     if (entities && current === generation && client.connected) applyEntities(entities, areas);
   };
-  const refreshRegistry = async () => {
-    const request = ++registryRequest;
-    try {
-      const result = await getEntityAreas(client);
-      if (generation !== current || request !== registryRequest) return;
+  const registry = createRegistryRefresh(
+    client,
+    (result) => {
+      if (current !== generation) return;
       areas = result;
       activity.entityAreas = result;
       ha.areaAssignmentsUnavailable = false;
       update();
-    } catch {
-      if (generation === current && request === registryRequest)
-        ha.areaAssignmentsUnavailable = true;
-    }
-  };
+    },
+    () => {
+      if (current === generation) ha.areaAssignmentsUnavailable = true;
+    },
+  );
+  subscriptions.push(() => registry.dispose());
   const register = async (subscription: Promise<() => void>) => {
     const unsubscribe = await subscription;
     if (current === generation) subscriptions.push(unsubscribe);
@@ -89,6 +88,7 @@ export async function connectHa(): Promise<boolean> {
 
   client.addEventListener("disconnected", () => {
     if (current !== generation) return;
+    registry.cancel();
     entities = undefined;
     activity.beginLoading();
     ha.status = "connecting";
@@ -101,7 +101,7 @@ export async function connectHa(): Promise<boolean> {
     ha.message = "Home Assistant could not reconnect. Check the saved connection.";
   });
   client.addEventListener("ready", () => {
-    if (current === generation) void refreshRegistry();
+    if (current === generation) void registry.refresh();
   });
 
   subscriptions.push(
@@ -115,7 +115,7 @@ export async function connectHa(): Promise<boolean> {
     }),
   );
 
-  void refreshRegistry();
+  void registry.refresh();
   for (const event of [
     "area_registry_updated",
     "device_registry_updated",
@@ -123,7 +123,7 @@ export async function connectHa(): Promise<boolean> {
   ]) {
     void register(
       client
-        .subscribeEvents(() => void refreshRegistry(), event)
+        .subscribeEvents(() => registry.schedule(), event)
         .then((end) => () => {
           void end().catch(() => undefined);
         }),

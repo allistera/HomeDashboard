@@ -29,7 +29,7 @@ export default defineComponent({
     previewStream: { type: Object as PropType<MediaStream | null>, default: undefined },
     previewHlsUrl: { type: String, default: "" },
   },
-  emits: ["close", "playing"],
+  emits: ["close", "playing", "waiting", "videoError"],
   setup(props, { emit }) {
     const pageVisible = useDocumentVisible();
     const dialog = ref<HTMLElement | null>(null);
@@ -147,6 +147,7 @@ export default defineComponent({
       () => props.previewHlsUrl,
       () => {
         videoPlaying.value = false;
+        emit("videoError");
       },
     );
 
@@ -229,6 +230,7 @@ export default defineComponent({
                   }}
                   onWaiting={() => {
                     videoPlaying.value = false;
+                    emit("waiting");
                   }}
                 />
               ) : showMjpeg ? (

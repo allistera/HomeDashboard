@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import Hls from "hls.js";
+import Hls from "hls.js/light";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CameraTile from "@/components/CameraTile";
@@ -116,6 +116,9 @@ describe("CameraTile", () => {
       await vi.dynamicImportSettled();
       expect(loadSource).toHaveBeenCalledWith(hlsUrl);
       expect(attachMedia).toHaveBeenCalledWith(wrapper.get("video").element);
+      const player = attachMedia.mock.contexts[0];
+      expect(player).toBeInstanceOf(Hls);
+      if (player instanceof Hls) expect(player.config.enableWorker).toBe(true);
     } finally {
       wrapper.unmount();
       canPlay.mockRestore();

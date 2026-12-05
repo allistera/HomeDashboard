@@ -77,7 +77,30 @@ the media controls. The Home view starts `camera.back_garden_back_garden` over W
 loads. If the live picture is still starting after five seconds, the homepage also starts Home
 Assistant's HLS stream and keeps whichever plays first. The Security grid uses that same entity
 for its Front door tile and starts HLS after WebRTC fails. If both streams fail, previews retry
-WebRTC once and then show the latest available snapshot. Enlarged viewers reuse the preview's stream.
+WebRTC once and then show the latest available snapshot. Enlarged viewers reuse the preview's WebRTC stream. For HLS, the inline player is detached
+while the enlarged viewer is open so only one player fetches and processes that stream.
+
+## Performance behavior
+
+- Home Assistant synchronization compares entity references and caches room membership. Only
+  affected room fields and security lists are refreshed; unchanged display models keep their
+  references. Entity additions/removals, area moves, URL changes, and reconnects still refresh
+  the affected bindings.
+- Brightness sliders show local feedback immediately. While dragging, commands are sent at most
+  once per 125 ms, with a final flush on release, change, or blur. Queued values are cancelled on
+  room changes, power toggles, and unmount.
+- Security camera previews start within 100 px of the viewport and stop when they leave that
+  margin. Snapshot polling pauses offscreen too. Enlarged viewers remain active while open;
+  document visibility still stops live playback. Browsers without `IntersectionObserver` retain
+  the previous preview behavior.
+- HLS uses the lazily loaded `hls.js/light` distribution and enables worker processing. This
+  targets ordinary camera streams, not alternate audio tracks, subtitles, or DRM. Native HLS
+  remains preferred when the browser reports reliable support. If adding a Content Security
+  Policy, permit blob workers (`worker-src 'self' blob:`); HLS.js falls back to main-thread
+  processing if a worker cannot start.
+- Registry events are debounced for 150 ms. Only one registry refresh runs at a time, with one
+  follow-up after changes received during an outstanding request. Disconnects discard pending
+  timers and stale responses.
 
 ## Commands
 

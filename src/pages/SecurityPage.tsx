@@ -142,6 +142,7 @@ export default defineComponent({
                 security.hasLiveData ? (
                   <RoomCamera
                     key={camera.id}
+                    viewportPreview
                     livePreview={ha.status === "connected"}
                     camera={{
                       id: camera.entityId ?? camera.id,

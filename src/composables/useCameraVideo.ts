@@ -46,7 +46,7 @@ export function useCameraVideo(
         return;
       }
 
-      void import("hls.js")
+      void import("hls.js/light")
         .then(({ default: Hls }) => {
           if (cancelled) return;
           if (!Hls.isSupported()) {
@@ -54,7 +54,7 @@ export function useCameraVideo(
             else onError();
             return;
           }
-          const hls = new Hls({ enableWorker: false, backBufferLength: 30 });
+          const hls = new Hls({ enableWorker: true, backBufferLength: 30 });
           destroy = () => hls.destroy();
           hls.on(Hls.Events.ERROR, (_, data) => {
             if (!cancelled && data.fatal) onError();

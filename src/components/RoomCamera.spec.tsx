@@ -103,17 +103,20 @@ describe("RoomCamera", () => {
       await wrapper.get(".camera").trigger("click");
       const viewer = wrapper.get('[role="dialog"] video');
       expect(viewer.attributes("src")).toBe(url);
+      expect(wrapper.find(".camera > video").exists()).toBe(false);
       await viewer.trigger("playing");
       expect(wrapper.get('[role="dialog"] .label').text()).toBe("Camera · Live");
       expect(start).toHaveBeenCalledOnce();
       expect(requestHls).toHaveBeenCalledOnce();
 
       await wrapper.get('[aria-label="Close camera view"]').trigger("click");
-      await preview.trigger("waiting");
+      const restoredPreview = wrapper.get<HTMLVideoElement>(".camera > video");
+      expect(restoredPreview.attributes("src")).toBe(url);
+      await restoredPreview.trigger("waiting");
       expect(wrapper.text()).toContain("Connecting…");
       await vi.advanceTimersByTimeAsync(12_000);
       expect(start).toHaveBeenCalledTimes(2);
-      expect(preview.attributes("src")).toBeUndefined();
+      expect(restoredPreview.attributes("src")).toBeUndefined();
     } finally {
       wrapper.unmount();
       start.mockRestore();
