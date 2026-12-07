@@ -55,12 +55,12 @@ export default defineComponent({
             statusTone={rooms.washingTone}
           />
 
-          <div class="cols" style={{ gridTemplateColumns: "296px 1fr" }}>
+          <div class="cols" style={{ "--columns": "296px 1fr" }}>
             <div class="col">
               <div class="section-head" style={{ padding: "16px 28px 12px" }}>
                 <span class="label">{rooms.rooms.length} Rooms</span>
               </div>
-              <div>
+              <div class="room-picker">
                 {rooms.rooms.map((r) => {
                   const active = r.id === rooms.selectedRoomId;
                   const dim = rooms.lightsOn(r) === 0;
@@ -68,6 +68,7 @@ export default defineComponent({
                     <button
                       type="button"
                       key={r.id}
+                      aria-pressed={active}
                       onClick={() => rooms.selectRoom(r.id)}
                       style={{
                         display: "block",
@@ -137,7 +138,7 @@ export default defineComponent({
                 </div>
               </div>
 
-              <div class="cols" style={{ gridTemplateColumns: "1.15fr 0.85fr" }}>
+              <div class="cols" style={{ "--columns": "1.15fr 0.85fr" }}>
                 <div class="col">
                   <section aria-label="Room devices">
                     <div class="section-head">

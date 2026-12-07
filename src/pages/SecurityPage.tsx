@@ -126,7 +126,7 @@ export default defineComponent({
           </div>
         </div>
 
-        <div class="cols" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
+        <div class="cols" style={{ "--columns": "1.4fr 1fr" }}>
           <div class="col">
             <div class="section-head">
               <span class="label">Cameras</span>
@@ -136,14 +136,7 @@ export default defineComponent({
                   : "RECORDING ON MOTION"}
               </span>
             </div>
-            <div
-              style={{
-                padding: "0 40px",
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "12px",
-              }}
-            >
+            <div class="security-camera-grid">
               {security.hasLiveData && visibleCameras.value.length === 0 && (
                 <p class="row__meta">No cameras found in Home Assistant.</p>
               )}

@@ -154,7 +154,7 @@ export default defineComponent({
           </div>
         </div>
 
-        <div class="cols" style={{ gridTemplateColumns: "1.35fr 1fr" }}>
+        <div class="cols" style={{ "--columns": "1.35fr 1fr" }}>
           <div class="col">
             <div class="section-head">
               <span class="label">Rooms</span>
