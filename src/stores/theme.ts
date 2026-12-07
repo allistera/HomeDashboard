@@ -8,6 +8,12 @@ interface ThemeState {
 }
 
 const MODES: ThemeMode[] = ["light", "dark", "system"];
+export const THEME_KEY = "dedridge.theme";
+
+function savedMode(): ThemeMode {
+  const saved = localStorage.getItem(THEME_KEY);
+  return MODES.find((mode) => mode === saved) ?? "light";
+}
 
 function systemPrefersDark(): boolean {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
@@ -15,7 +21,7 @@ function systemPrefersDark(): boolean {
 
 export const useThemeStore = defineStore("theme", {
   state: (): ThemeState => ({
-    mode: "light",
+    mode: savedMode(),
     systemDark: systemPrefersDark(),
   }),
   getters: {
@@ -26,9 +32,10 @@ export const useThemeStore = defineStore("theme", {
   actions: {
     setMode(mode: ThemeMode) {
       this.mode = mode;
+      localStorage.setItem(THEME_KEY, mode);
     },
     cycle() {
-      this.mode = MODES[(MODES.indexOf(this.mode) + 1) % MODES.length];
+      this.setMode(MODES[(MODES.indexOf(this.mode) + 1) % MODES.length]);
     },
     // Keeps "system" mode in sync with OS-level theme changes made while the app is open.
     watchSystem() {

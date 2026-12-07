@@ -62,6 +62,17 @@ describe("Home Assistant activity", () => {
     expect(unsubscribed).toBe(true);
   });
 
+  it("shows event times on a 24-hour clock", () => {
+    const evening = new Date(2026, 8, 2, 19, 42).getTime() / 1000;
+    const morning = new Date(2026, 8, 2, 7, 5).getTime() / 1000;
+    expect(
+      activityEventFromHa({ when: evening, entity_id: "light.kitchen", state: "on" })?.time,
+    ).toBe("19:42");
+    expect(
+      activityEventFromHa({ when: morning, entity_id: "light.kitchen", state: "on" })?.time,
+    ).toBe("07:05");
+  });
+
   it("drops malformed logbook timestamps", () => {
     expect(activityEventFromHa({ when: "not-a-date", name: "Unknown" })).toBeNull();
   });

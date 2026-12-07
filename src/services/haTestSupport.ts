@@ -40,7 +40,7 @@ interface Request {
   domain?: string;
   service?: string;
   service_data?: { brightness_pct?: number; hs_color?: number[]; color_temp_kelvin?: number };
-  target?: { entity_id: string };
+  target?: { entity_id: string | string[] };
 }
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };

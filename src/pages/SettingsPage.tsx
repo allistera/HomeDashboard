@@ -1,3 +1,4 @@
+import type { Connection } from "home-assistant-js-websocket";
 import { computed, defineComponent, ref } from "vue";
 
 import TopBar from "@/components/TopBar";
@@ -15,8 +16,12 @@ export default defineComponent({
 
     const submit = async (event: Event) => {
       event.preventDefault();
-      const saved = await settings.validateAndSave(url.value, token.value);
-      if (saved) await connectHa();
+      let validated: Connection | undefined;
+      const saved = await settings.validateAndSave(url.value, token.value, (connection) => {
+        validated = connection;
+      });
+      if (saved) await connectHa(validated);
+      else validated?.close();
     };
 
     const clear = () => {

@@ -41,6 +41,9 @@ export const useActivityStore = defineStore("activity", {
       }),
   },
   actions: {
+    setEntityAreas(areas: Map<string, string>) {
+      this.entityAreas = areas;
+    },
     beginLoading() {
       this.status = "loading";
       this.events = [];

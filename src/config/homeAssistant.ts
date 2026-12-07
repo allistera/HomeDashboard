@@ -161,11 +161,21 @@ export const securityPageBindings = {
   alarmControlPanel: "alarm_control_panel.alarmo",
   people: ["person.allister_antosik", "person.tonnii_antosik", "person.jaicob_antosik"],
   frontDoorCamera: "camera.back_garden_back_garden",
+  // Cameras discovered in Home Assistant that the Security page does not show.
+  hiddenCameras: [
+    "camera.back_garden_g5_turret_ultra_high_resolution_channel",
+    "camera.garden_move",
+    "camera.living_room_garden_livingroom",
+  ],
 } satisfies {
   alarmControlPanel: EntityId;
   people: EntityId[];
   frontDoorCamera: EntityId;
+  hiddenCameras: EntityId[];
 };
+
+// The outdoor room is excluded from indoor averages and the homepage room list.
+export const outdoorRoomId = "garden";
 
 interface HomeBindings {
   outsideTemperature: EntityProperty;
@@ -193,7 +203,7 @@ export const homePageBindings: HomeBindings = {
   },
   alarmControlPanel: homeShortcutAlarm,
   mediaPlayer: { roomId: "living-room" },
-  excludedRoomIds: ["garden"],
+  excludedRoomIds: [outdoorRoomId],
   activityEntityIds: [
     ...roomBindings.flatMap((binding) => roomEntityIds(binding.roomId)),
     ...entryBindings.flatMap((entry) => entry.sensor ?? []),
@@ -209,4 +219,6 @@ export const floorsPageBindings = {
   hallwayRoomId: "hallway",
   bedroomRoomIds: ["bedroom", "elsies-room"],
   jaicobsRoomId: "jaicobs-room",
+  frontDoorEntryId: "front-door",
+  jaicobsWindowEntryId: "jaicobs-room-window",
 };

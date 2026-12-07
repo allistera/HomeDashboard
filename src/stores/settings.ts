@@ -1,4 +1,4 @@
-import { ERR_INVALID_AUTH } from "home-assistant-js-websocket";
+import { ERR_INVALID_AUTH, type Connection } from "home-assistant-js-websocket";
 import { openHaConnection } from "@/services/haTransport";
 import { defineStore } from "pinia";
 
@@ -41,7 +41,13 @@ export const useSettingsStore = defineStore("settings", {
     },
   },
   actions: {
-    async validateAndSave(url: string, token: string): Promise<boolean> {
+    // `adopt` receives the validated connection so the caller can keep using it;
+    // without it the connection is closed once validation finishes.
+    async validateAndSave(
+      url: string,
+      token: string,
+      adopt?: (connection: Connection) => void,
+    ): Promise<boolean> {
       const attempt = ++this.validationAttempt;
       const normalized = normalizeUrl(url);
       const trimmedToken = token.trim();
@@ -53,9 +59,9 @@ export const useSettingsStore = defineStore("settings", {
 
       this.validation = "checking";
       this.message = "Checking connection…";
+      let connection: Connection;
       try {
-        const connection = await openHaConnection(normalized, trimmedToken);
-        connection.close();
+        connection = await openHaConnection(normalized, trimmedToken);
       } catch (error) {
         if (attempt !== this.validationAttempt) return false;
         this.validation = "error";
@@ -66,7 +72,12 @@ export const useSettingsStore = defineStore("settings", {
         return false;
       }
 
-      if (attempt !== this.validationAttempt) return false;
+      if (attempt !== this.validationAttempt) {
+        connection.close();
+        return false;
+      }
+      if (adopt) adopt(connection);
+      else connection.close();
       this.url = normalized;
       this.token = trimmedToken;
       localStorage.setItem(HA_URL_KEY, this.url);

@@ -29,10 +29,10 @@ describe("SecurityPage Home Assistant entities", () => {
       friendly_name: "Front Door Door contact",
     });
     const hidden = [
-      "G5 Turret Ultra High resolution channel",
-      "Garden Move",
-      "Garden Livingroom",
-    ].map((name, index) => entity(`camera.hidden_${index}`, "idle", { friendly_name: name }));
+      ["camera.back_garden_g5_turret_ultra_high_resolution_channel", "G5 Turret Ultra High"],
+      ["camera.garden_move", "Garden Move"],
+      ["camera.living_room_garden_livingroom", "Garden Livingroom"],
+    ].map(([id, name]) => entity(id!, "idle", { friendly_name: name }));
     applyEntities(entityStates(garden, doorbell, contact, ...hidden));
 
     const wrapper = mount(SecurityPage, { global: { plugins: [pinia] } });
@@ -45,6 +45,8 @@ describe("SecurityPage Home Assistant entities", () => {
       expect(wrapper.get(".row--flagged .row__name").text()).toBe("Front Door");
       expect(wrapper.text()).toContain("OPEN");
       expect(wrapper.find('[aria-label="Front Door lock"]').exists()).toBe(false);
+      expect(wrapper.text()).not.toContain("Night routine");
+      expect(wrapper.findAll("button").map((button) => button.text())).not.toContain("Edit");
       applyEntities(entityStates(doorbell, contact));
       await nextTick();
       expect(wrapper.text()).not.toContain("Garden camera");

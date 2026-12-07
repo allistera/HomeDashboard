@@ -4,3 +4,5 @@ coverage/
 .wrangler/
 *.local
 .DS_Store
+.task-worktrees
+audit.log

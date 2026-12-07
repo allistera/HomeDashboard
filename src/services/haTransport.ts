@@ -29,23 +29,23 @@ export function haConnection(): Connection | undefined {
 
 export type ServiceCallResult = "sent" | "failed" | "offline";
 
+// A list of entity IDs must share one domain; Home Assistant runs the action on all of them.
 export async function haCallService(
-  entityId: EntityId,
+  entityId: EntityId | EntityId[],
   service: string,
   data?: Record<string, string | number | boolean | readonly number[]>,
 ): Promise<ServiceCallResult> {
   const client = haConnection();
   if (!client) return "offline";
   const ha = useHaStore();
-  const domain = entityId.split(".")[0];
+  const domain = (Array.isArray(entityId) ? entityId[0] : entityId)?.split(".")[0];
+  if (!domain) return "failed";
   try {
     await callService(client, domain, service, data, { entity_id: entityId });
-    if (connection === client && client.connected) ha.message = "";
+    if (connection === client && client.connected) ha.actionSucceeded();
     return "sent";
   } catch {
-    if (connection === client && client.connected) {
-      ha.message = `Home Assistant could not call ${domain}.${service}.`;
-    }
+    if (connection === client && client.connected) ha.actionFailed(`${domain}.${service}`);
     return "failed";
   }
 }

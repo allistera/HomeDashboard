@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import FloorsPage from "@/pages/FloorsPage";
 import { useRoomsStore } from "@/stores/rooms";
+import { useSecurityStore } from "@/stores/security";
 
 describe("FloorsPage", () => {
   beforeEach(() => {
@@ -18,6 +19,37 @@ describe("FloorsPage", () => {
 
     await wrapper.get("button:nth-of-type(2)").trigger("click");
     expect(wrapper.text()).not.toContain("Blinds");
+  });
+
+  it("shows the front door contact state when live data has no lock", async () => {
+    const security = useSecurityStore();
+    security.mode = "live";
+    security.entries = [
+      {
+        id: "front-door",
+        name: "Front Door",
+        kind: "door",
+        open: false,
+        locked: false,
+        lockAvailable: false,
+        statusKnown: true,
+        detail: "CLOSED",
+      },
+    ];
+    const wrapper = mount(FloorsPage);
+    try {
+      const doorChip = () =>
+        wrapper.findAll(".chip").find((chip) => chip.text().startsWith("Door"));
+      expect(doorChip()?.text()).toBe("DoorClosed");
+      expect(doorChip()?.element.tagName).toBe("DIV");
+
+      security.entries[0]!.open = true;
+      await wrapper.vm.$nextTick();
+      expect(doorChip()?.text()).toBe("DoorOpen");
+      expect(doorChip()?.classes()).toContain("chip--attention");
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("shows room temperatures on both floors and updates them live", async () => {
