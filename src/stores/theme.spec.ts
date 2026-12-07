@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useThemeStore } from "@/stores/theme";
+import { THEME_KEY, useThemeStore } from "@/stores/theme";
 
 function mockMatchMedia(matches: boolean) {
   const listeners = new Set<(event: { matches: boolean }) => void>();
@@ -22,6 +22,7 @@ function mockMatchMedia(matches: boolean) {
 
 describe("theme store", () => {
   beforeEach(() => {
+    localStorage.clear();
     setActivePinia(createPinia());
   });
 
@@ -47,6 +48,19 @@ describe("theme store", () => {
     theme.cycle();
     expect(theme.mode).toBe("light");
     expect(theme.dark).toBe(false);
+  });
+
+  it("remembers the chosen mode across reloads", () => {
+    useThemeStore().setMode("dark");
+    expect(localStorage.getItem(THEME_KEY)).toBe("dark");
+
+    setActivePinia(createPinia());
+    expect(useThemeStore().mode).toBe("dark");
+  });
+
+  it("ignores an unrecognised saved mode", () => {
+    localStorage.setItem(THEME_KEY, "sepia");
+    expect(useThemeStore().mode).toBe("light");
   });
 
   it("resolves system mode from the OS preference", () => {

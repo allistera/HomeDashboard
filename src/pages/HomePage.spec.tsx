@@ -64,6 +64,8 @@ describe("HomePage headline", () => {
   it("labels the homepage night button 'Get Jaicob'", () => {
     const wrapper = mount(HomePage, { global: { plugins: [pinia] } });
     expect(wrapper.get(".btn--primary").text()).toBe("Get Jaicob");
+    // It has no action yet, so it must not run another routine in demo mode either.
+    expect(wrapper.get<HTMLButtonElement>(".btn--primary").element.disabled).toBe(true);
     expect(wrapper.findAll(".hero__actions button").map((button) => button.text())).toContain(
       "Night Time",
     );

@@ -68,7 +68,8 @@ const statePhrases = new Map([
   ["unavailable", "became unavailable"],
 ]);
 
-const eventTimeFormatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+// 24-hour, matching the other times on the dashboard (e.g. "19:42").
+const eventTimeFormatter = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 function stateText(state: string): string {
   const normalized = state.trim().toLowerCase();
@@ -86,7 +87,7 @@ export function activityEventFromHa(entry: HaLogbookEntry): ActivityEvent | null
   const text = detail.toLowerCase().startsWith(sourceName.toLowerCase())
     ? detail
     : `${sourceName} ${detail}`;
-  const time = eventTimeFormatter.format(new Date(occurredAt)).replace(/\s?[AP]M$/, "");
+  const time = eventTimeFormatter.format(new Date(occurredAt));
 
   return {
     id: [

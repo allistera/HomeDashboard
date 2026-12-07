@@ -12,7 +12,6 @@ import { roomBindingFor } from "@/config/homeAssistant";
 import { temperatureText } from "@/utils/temperature";
 import { useActivityStore } from "@/stores/activity";
 import { useHaStore } from "@/stores/ha";
-import { useSettingsStore } from "@/stores/settings";
 import { useRoomsStore } from "@/stores/rooms";
 import { useSecurityStore, type Camera } from "@/stores/security";
 
@@ -24,7 +23,6 @@ export default defineComponent({
     const activity = useActivityStore();
     const ha = useHaStore();
     const security = useSecurityStore();
-    const settings = useSettingsStore();
     const selectedCamera = ref<Camera | null>(null);
     const cameraPreview = ref<CameraPreviewState>("off");
     const cameraBinding = homePageBindings.camera;
@@ -82,11 +80,7 @@ export default defineComponent({
       return `${doors}, ${lightsOn} lights on, average indoor temperature ${temperatureText(rooms.houseTemp)}.`;
     });
 
-    const goodNight = () => {
-      rooms.setAllLights(false);
-      security.arm("home", "home-shortcut");
-    };
-    const movie = () => {
+    const nightTime = () => {
       rooms.applyScene(homePageBindings.mediaPlayer.roomId, "relax");
     };
     const away = () => {
@@ -123,19 +117,15 @@ export default defineComponent({
             <p class="hero__sub">{summary.value}</p>
           </div>
           <div class="hero__actions">
-            <button
-              type="button"
-              class="btn btn--primary"
-              disabled={settings.configured}
-              onClick={goodNight}
-            >
+            {/* No Home Assistant action is assigned to this shortcut yet. */}
+            <button type="button" class="btn btn--primary" disabled title="Not set up yet">
               Get Jaicob
             </button>
             <button
               type="button"
               class="btn"
               disabled={rooms.hasLiveData && !mediaRoom.value?.lights.length}
-              onClick={movie}
+              onClick={nightTime}
             >
               Night Time
             </button>

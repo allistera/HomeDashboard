@@ -51,6 +51,8 @@ export interface WebRtcSignalConnection {
 export interface WebRtcPeer {
   onicecandidate: ((event: RTCPeerConnectionIceEvent) => void) | null;
   ontrack: ((event: RTCTrackEvent) => void) | null;
+  onconnectionstatechange: ((event: Event) => void) | null;
+  readonly connectionState: RTCPeerConnectionState;
   addTransceiver(kind: "audio" | "video", init: RTCRtpTransceiverInit): void;
   createDataChannel(label: string): void;
   createOffer(options?: RTCOfferOptions): Promise<RTCSessionDescriptionInit>;
@@ -105,6 +107,7 @@ export function startWebRtcStream(
     if (peer) {
       peer.onicecandidate = null;
       peer.ontrack = null;
+      peer.onconnectionstatechange = null;
       peer.close();
       peer = null;
     }
@@ -197,6 +200,10 @@ export function startWebRtcStream(
         announcedStream = stream;
         handlers.onStream(stream);
       }
+    };
+    // ICE or DTLS failure does not produce a signalling error, so report it here.
+    created.onconnectionstatechange = () => {
+      if (created.connectionState === "failed") fail("WebRTC connection failed");
     };
     created.addTransceiver("audio", { direction: "recvonly" });
     created.addTransceiver("video", { direction: "recvonly" });

@@ -1,6 +1,7 @@
 import ToggleSwitch from "@/components/ToggleSwitch";
 import { computed, defineComponent } from "vue";
 
+import EventFeed from "@/components/EventFeed";
 import RoomDeviceDetails from "@/components/RoomDeviceDetails";
 import RoomCamera from "@/components/RoomCamera";
 import RoomLighting from "@/components/RoomLighting";
@@ -9,6 +10,7 @@ import { roomEntityIds } from "@/config/homeAssistant";
 import { temperatureText } from "@/utils/temperature";
 import { useActivityStore } from "@/stores/activity";
 import { useRoomsStore, type Room, type Scene } from "@/stores/rooms";
+import "./RoomsPage.css";
 
 export default defineComponent({
   name: "RoomsPage",
@@ -69,33 +71,17 @@ export default defineComponent({
                       type="button"
                       key={r.id}
                       aria-pressed={active}
+                      class={[
+                        "room-picker__room",
+                        {
+                          "room-picker__room--active": active,
+                          "room-picker__room--dim": dim && !active,
+                        },
+                      ]}
                       onClick={() => rooms.selectRoom(r.id)}
-                      style={{
-                        display: "block",
-                        width: "100%",
-                        textAlign: "left",
-                        font: "inherit",
-                        color: "inherit",
-                        cursor: "pointer",
-                        background: active ? "var(--highlight)" : "none",
-                        border: "none",
-                        borderTop: "1px solid var(--hairline)",
-                        borderLeft: active ? "3px solid var(--accent)" : "3px solid transparent",
-                        padding: "16px 28px",
-                      }}
                     >
-                      <div
-                        style={{
-                          fontSize: "23px",
-                          letterSpacing: "-0.03em",
-                          color: dim && !active ? "var(--label)" : "inherit",
-                        }}
-                      >
-                        {r.name}
-                      </div>
-                      <div class="row__meta" style={{ marginTop: "5px", fontSize: "11px" }}>
-                        {listMeta(r)}
-                      </div>
+                      <div class="room-picker__name">{r.name}</div>
+                      <div class="row__meta room-picker__meta">{listMeta(r)}</div>
                     </button>
                   );
                 })}
@@ -170,22 +156,10 @@ export default defineComponent({
                         {temperatureText(room.target)}
                       </div>
                     </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "8px",
-                        marginBottom: "6px",
-                      }}
-                    >
+                    <div class="room-target">
                       <button
                         type="button"
-                        class="btn"
-                        style={{
-                          width: "42px",
-                          height: "42px",
-                          padding: 0,
-                          fontSize: "18px",
-                        }}
+                        class="btn room-target__step"
                         aria-label="Lower target temperature"
                         disabled={room.target === null}
                         onClick={() => rooms.adjustTarget(room.id, -0.5)}
@@ -194,13 +168,7 @@ export default defineComponent({
                       </button>
                       <button
                         type="button"
-                        class="btn"
-                        style={{
-                          width: "42px",
-                          height: "42px",
-                          padding: 0,
-                          fontSize: "18px",
-                        }}
+                        class="btn room-target__step"
                         aria-label="Raise target temperature"
                         disabled={room.target === null}
                         onClick={() => rooms.adjustTarget(room.id, 0.5)}
@@ -219,35 +187,14 @@ export default defineComponent({
                   )}
                   {room.media && (
                     <>
-                      <div
-                        style={{
-                          padding: "16px 36px 20px",
-                          borderBottom: "1px solid var(--border)",
-                        }}
-                      >
-                        <div class="section-head" style={{ padding: "0" }}>
+                      <div class="room-media">
+                        <div class="section-head room-media__head">
                           <span class="label">Media</span>
                         </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "flex-end",
-                            marginTop: "14px",
-                          }}
-                        >
+                        <div class="room-media__body">
                           <div>
-                            <div
-                              style={{
-                                fontSize: "20px",
-                                letterSpacing: "-0.02em",
-                              }}
-                            >
-                              {room.media.title}
-                            </div>
-                            <div class="label" style={{ marginTop: "5px" }}>
-                              {room.media.output}
-                            </div>
+                            <div class="room-media__title">{room.media.title}</div>
+                            <div class="label room-media__output">{room.media.output}</div>
                           </div>
                           <div class="media-controls">
                             <button
@@ -285,22 +232,8 @@ export default defineComponent({
                       {rooms.hasLiveData ? "In this room · Live" : "In this room today"}
                     </span>
                   </div>
-                  <div style={{ padding: "0 36px" }}>
-                    <div class="events">
-                      {roomEvents.value.length === 0 && (
-                        <div class="event">
-                          <span class="event__text" style={{ color: "var(--label)" }}>
-                            Nothing yet today.
-                          </span>
-                        </div>
-                      )}
-                      {roomEvents.value.map((event) => (
-                        <div key={`${event.time}-${event.text}`} class="event">
-                          <span class="event__time">{event.time}</span>
-                          <span class="event__text">{event.text}</span>
-                        </div>
-                      ))}
-                    </div>
+                  <div class="room-events">
+                    <EventFeed events={roomEvents.value} emptyMessage="Nothing yet today." />
                   </div>
 
                   <div class="col-foot" style={{ padding: "18px 36px", alignItems: "center" }}>

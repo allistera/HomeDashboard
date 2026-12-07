@@ -7,7 +7,7 @@ type carries the hierarchy.
 ## Pages
 
 - **Home** (`/`) — live headline, home status summary, room list with light toggles, house temp,
-  Front Door camera, activity feed, and scene shortcuts (Good night / Movie / Away).
+  Front Door camera, activity feed, and shortcuts (Get Jaicob / Night Time / Away).
 - **Rooms** (`/rooms`) — room list on the left, the selected room's lights,
   climate, media, and activity as ruled rows on the right.
   Click a room's name or status on Home to open its details; its light toggle stays independent.
@@ -55,7 +55,9 @@ its colour or white temperature, depending on the modes the light reports. **App
 sends the selected setting to every compatible light in that room. Main Bedroom uses its temperature and humidity
 sensor and Hue Tap Dial entities. The security camera wall discovers camera
 entities. Contact sensors report open or closed. Lock controls appear only for an available
-lock entity.
+lock entity. Without a lock entity, the Floors page reports the front door's contact sensor
+(open, closed, or unavailable). Cameras listed in `securityPageBindings.hiddenCameras` are left off
+the Security page.
 
 The homepage headline updates as Home Assistant reports connection, door, and lighting changes.
 **Indoor Temp** displays the live indoor average from `sensor.average_indoor_temperature`.
@@ -66,19 +68,23 @@ The drying-weather reminder reads `binary_sensor.good_drying_weather`. In Home A
 midnight every 15 minutes. The reminder displays unavailable when the forecast cannot determine
 whether it will rain.
 
-The Get Jaicob shortcut is disabled in live mode until it has a Home Assistant action. The Away
-shortcut turns off the mapped lights and can arm the configured alarm panel. The Security page's **Home**, **Away**,
+The Get Jaicob shortcut stays disabled until it has a Home Assistant action. Night Time applies the
+living room's Relax scene. The Away shortcut turns off the mapped lights and can arm the configured
+alarm panel. The Security page's **Home**, **Away**,
 and **Disarm** buttons control Alarmo, and the selected mode follows Home Assistant's reported state.
 
 ## Activity and cameras
 
 The homepage Activity feed shows Home Assistant logbook entries from the previous 24 hours and follows
-new events for `homePageBindings.activityEntityIds`. It shows the newest complete rows that fit above
+new events for `homePageBindings.activityEntityIds`. Event times use a 24-hour clock. It shows the newest complete rows that fit above
 the media controls. The Home view starts `camera.front_door_live` over WebRTC when it
 loads. If the live picture is still starting after five seconds, the homepage also starts Home
 Assistant's HLS stream and keeps whichever plays first. The Security grid uses `camera.back_garden_back_garden`
-for its Front door tile and starts HLS after WebRTC fails. If both streams fail, previews retry
-WebRTC once and then show the latest available snapshot. Enlarged viewers reuse the preview's WebRTC stream. For HLS, the inline player is detached
+for its Front door tile and starts HLS after WebRTC fails. A WebRTC connection that fails
+after negotiation (for example an ICE failure) is reported straight away instead of waiting for a
+timeout. If both streams fail, previews retry WebRTC once and then show the latest available
+snapshot. An enlarged viewer that starts its own WebRTC session falls back to the camera's stream
+or snapshot if no picture plays within 30 seconds. Enlarged viewers reuse the preview's WebRTC stream. For HLS, the inline player is detached
 while the enlarged viewer is open so only one player fetches and processes that stream.
 
 ## Performance behavior
@@ -87,6 +93,13 @@ while the enlarged viewer is open so only one player fetches and processes that 
   affected room fields and security lists are refreshed; unchanged display models keep their
   references. Entity additions/removals, area moves, URL changes, and reconnects still refresh
   the affected bindings.
+- Turning many lights on or off (All lights, room toggles, scenes, Away) sends one Home Assistant
+  action per domain and brightness level instead of one per light. A rejected action restores
+  every light it included.
+- Saving Settings reuses the connection that validated the URL and token instead of opening a
+  second one.
+- Home Assistant snapshots are applied as one Pinia patch per store; services change store state
+  only through store actions and patches.
 - Brightness sliders show local feedback immediately. While dragging, commands are sent at most
   once per 125 ms, with a final flush on release, change, or blur. Queued values are cancelled on
   room changes, power toggles, and unmount.
@@ -102,6 +115,18 @@ while the enlarged viewer is open so only one player fetches and processes that 
 - Registry events are debounced for 150 ms. Only one registry refresh runs at a time, with one
   follow-up after changes received during an outstanding request. Disconnects discard pending
   timers and stale responses.
+
+## Security headers
+
+`vercel.json` sends a Content Security Policy and related headers. The Home Assistant address is
+chosen at runtime, so the policy allows HTTPS images and media and HTTPS/WSS connections to any
+host, `blob:` workers for HLS, and inline styles for Vue style bindings. Scripts load only from the
+dashboard itself, and the page cannot be framed. Because the access token is stored in the
+browser, keep `script-src` restricted when changing the policy.
+
+## Theme
+
+The theme button cycles Light, Dark and System. The choice is saved in this browser.
 
 ## Commands
 

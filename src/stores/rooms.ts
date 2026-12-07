@@ -9,30 +9,65 @@ import type {
   Scene,
   RoomsState,
 } from "@/models/rooms";
-import { roomBindingFor } from "@/config/homeAssistant";
+import { outdoorRoomId, roomBindingFor, type EntityId } from "@/config/homeAssistant";
 import { haCallService } from "@/services/haTransport";
 
 export type { MediaCommand, Room, Scene, RoomsState } from "@/models/rooms";
 
-// UI light IDs remain independent of Home Assistant entity IDs.
-function pushLight(roomId: string, lightId: string, level: number): void {
+interface LightLevelChange {
+  roomId: string;
+  lightId: string;
+  level: number;
+}
+
+interface LightCommand {
+  entityIds: EntityId[];
+  service: "turn_on" | "turn_off";
+  brightness?: number;
+  rollbacks: (() => void)[];
+}
+
+// UI light IDs remain independent of Home Assistant entity IDs. Lights that need the same
+// action are sent together, so a whole-house change is one call per domain and level.
+function pushLights(changes: LightLevelChange[]): void {
   const rooms = useRoomsStore();
-  const light = rooms.rooms
-    .find((room) => room.id === roomId)
-    ?.lights.find((item) => item.id === lightId);
-  const previous = light?.level ?? 0;
-  if (light) light.level = level;
-  const entityId = roomBindingFor(roomId)?.lights.find(
-    (light) => light.lightId === lightId,
-  )?.entityId;
-  if (rooms.hasLiveData && entityId)
-    void haCallService(
-      entityId,
-      level === 0 ? "turn_off" : "turn_on",
-      level > 0 && light?.dimmable ? { brightness_pct: level } : undefined,
-    ).then((result) => {
-      if (rooms.hasLiveData && result !== "sent" && light?.level === level) light.level = previous;
+  const commands = new Map<string, LightCommand>();
+  for (const { roomId, lightId, level } of changes) {
+    const light = rooms.rooms
+      .find((room) => room.id === roomId)
+      ?.lights.find((item) => item.id === lightId);
+    const previous = light?.level ?? 0;
+    if (light) light.level = level;
+    const entityId = roomBindingFor(roomId)?.lights.find(
+      (binding) => binding.lightId === lightId,
+    )?.entityId;
+    if (!rooms.hasLiveData || !entityId) continue;
+
+    const service = level === 0 ? "turn_off" : "turn_on";
+    const brightness = level > 0 && light?.dimmable ? level : undefined;
+    const key = `${entityId.split(".")[0]}:${service}:${brightness ?? ""}`;
+    const command = commands.get(key) ?? { entityIds: [], service, brightness, rollbacks: [] };
+    command.entityIds.push(entityId);
+    command.rollbacks.push(() => {
+      if (light?.level === level) light.level = previous;
     });
+    commands.set(key, command);
+  }
+  for (const command of commands.values()) {
+    const target = command.entityIds.length === 1 ? command.entityIds[0]! : command.entityIds;
+    void haCallService(
+      target,
+      command.service,
+      command.brightness === undefined ? undefined : { brightness_pct: command.brightness },
+    ).then((result) => {
+      if (!rooms.hasLiveData || result === "sent") return;
+      for (const rollback of command.rollbacks) rollback();
+    });
+  }
+}
+
+function pushLight(roomId: string, lightId: string, level: number): void {
+  pushLights([{ roomId, lightId, level }]);
 }
 
 function colourServiceData(
@@ -90,17 +125,17 @@ export const useRoomsStore = defineStore("rooms", {
     },
     outsideTemp(state): number | null {
       if (state.mode === "live" || state.outsideTempFromHa !== null) return state.outsideTempFromHa;
-      return state.rooms.find((room) => room.id === "garden")?.temp ?? 0;
+      return state.rooms.find((room) => room.id === outdoorRoomId)?.temp ?? 0;
     },
     houseTemp(state): number | null {
       if (state.mode === "live" || state.houseTempFromHa !== null) return state.houseTempFromHa;
-      const inside = state.rooms.filter((r) => r.id !== "garden");
+      const inside = state.rooms.filter((r) => r.id !== outdoorRoomId);
       const avg = inside.reduce((sum, r) => sum + (r.temp ?? 0), 0) / inside.length;
       return Math.round(avg * 2) / 2;
     },
     houseTarget(state): number | null {
       if (state.mode === "live" || state.houseTargetFromHa !== null) return state.houseTargetFromHa;
-      const targets = state.rooms.filter((r) => r.id !== "garden").map((r) => r.target ?? 0);
+      const targets = state.rooms.filter((r) => r.id !== outdoorRoomId).map((r) => r.target ?? 0);
       return Math.max(...targets);
     },
   },
@@ -122,14 +157,16 @@ export const useRoomsStore = defineStore("rooms", {
     setRoomLights(id: string, on: boolean) {
       const room = this.rooms.find((r) => r.id === id);
       if (!room) return;
-      for (const light of room.lights) {
-        pushLight(room.id, light.id, on ? 70 : 0);
-      }
+      pushLights(
+        room.lights.map((light) => ({ roomId: id, lightId: light.id, level: on ? 70 : 0 })),
+      );
     },
     setAllLights(on: boolean) {
-      for (const room of this.rooms) {
-        this.setRoomLights(room.id, on);
-      }
+      pushLights(
+        this.rooms.flatMap((room) =>
+          room.lights.map((light) => ({ roomId: room.id, lightId: light.id, level: on ? 70 : 0 })),
+        ),
+      );
     },
     setLightPower(roomId: string, lightId: string, on: boolean) {
       const light = this.rooms
@@ -179,9 +216,7 @@ export const useRoomsStore = defineStore("rooms", {
         bright: 100,
         "all-off": 0,
       } satisfies Record<Scene, number>;
-      for (const light of room.lights) {
-        pushLight(room.id, light.id, levels[scene]);
-      }
+      pushLights(room.lights.map((light) => ({ roomId, lightId: light.id, level: levels[scene] })));
     },
     async controlMedia(roomId: string, command: MediaCommand) {
       const room = this.rooms.find((item) => item.id === roomId);

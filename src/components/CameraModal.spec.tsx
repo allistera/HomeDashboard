@@ -94,6 +94,48 @@ describe("CameraModal", () => {
     wrapper.unmount();
   });
 
+  it("falls back to the MJPEG proxy stream when WebRTC never starts playing", async () => {
+    vi.useFakeTimers();
+    const starter = fakeStarter();
+    const wrapper = mount(CameraModal, { props: { camera, startStream: starter.start } });
+    try {
+      vi.advanceTimersByTime(29_999);
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find("video").exists()).toBe(true);
+
+      vi.advanceTimersByTime(1);
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find("video").exists()).toBe(false);
+      expect(wrapper.get("img.camera-modal__stream").attributes("src")).toBe(
+        "http://camera.local/front-door-stream",
+      );
+      expect(starter.stopCount()).toBe(1);
+    } finally {
+      wrapper.unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a playing WebRTC stream past the startup timeout", async () => {
+    vi.useFakeTimers();
+    const starter = fakeStarter();
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const wrapper = mount(CameraModal, { props: { camera, startStream: starter.start } });
+    try {
+      starter.handlers[0]!.onStream(fakeStream());
+      await wrapper.vm.$nextTick();
+      await wrapper.get("video").trigger("playing");
+      vi.advanceTimersByTime(60_000);
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find("video").exists()).toBe(true);
+      expect(starter.stopCount()).toBe(0);
+    } finally {
+      wrapper.unmount();
+      play.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("uses the MJPEG proxy stream when WebRTC is not available", () => {
     const wrapper = mount(CameraModal, {
       props: { camera, startStream: () => null },

@@ -16,6 +16,8 @@ import { startHaWebRtcStream, type WebRtcSession, type WebRtcStarter } from "@/s
 import type { Camera } from "@/stores/security";
 
 type StreamMode = "webrtc" | "mjpeg";
+// Fall back when an owned WebRTC session has not produced a playing frame in time.
+const webRtcStartupTimeoutMs = 30_000;
 
 export default defineComponent({
   name: "CameraModal",
@@ -48,9 +50,16 @@ export default defineComponent({
 
     let session: WebRtcSession | null = null;
     let generation = 0;
+    let startupTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const clearStartupTimer = () => {
+      clearTimeout(startupTimer);
+      startupTimer = undefined;
+    };
 
     const stopWebRtc = () => {
       generation++;
+      clearStartupTimer();
       session?.stop();
       session = null;
     };
@@ -83,6 +92,12 @@ export default defineComponent({
       }
       session = started;
       mode.value = "webrtc";
+      startupTimer = setTimeout(() => {
+        if (current !== generation) return;
+        stopWebRtc();
+        webRtcStream.value = null;
+        mode.value = "mjpeg";
+      }, webRtcStartupTimeoutMs);
     };
 
     const close = () => emit("close");
@@ -225,6 +240,7 @@ export default defineComponent({
                   poster={ownsStream.value ? props.camera.snapshotUrl : undefined}
                   aria-label={`${props.camera.name} live camera enlarged`}
                   onPlaying={() => {
+                    clearStartupTimer();
                     videoPlaying.value = true;
                     emit("playing");
                   }}

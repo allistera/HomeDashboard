@@ -1,0 +1,74 @@
+.room-picker__room {
+  display: block;
+  width: 100%;
+  padding: 16px 28px;
+  border: none;
+  border-top: 1px solid var(--hairline);
+  border-left: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room-picker__room--active {
+  border-left-color: var(--accent);
+  background: var(--highlight);
+}
+
+.room-picker__name {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+
+.room-picker__room--dim .room-picker__name {
+  color: var(--label);
+}
+
+.room-picker__meta {
+  margin-top: 5px;
+  font-size: 11px;
+}
+
+.room-target {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.btn.room-target__step {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font-size: 18px;
+}
+
+.room-media {
+  padding: 16px 36px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.room-media .room-media__head {
+  padding: 0;
+}
+
+.room-media__body {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 14px;
+}
+
+.room-media__title {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.room-media__output {
+  margin-top: 5px;
+}
+
+.room-events {
+  padding: 0 36px;
+}

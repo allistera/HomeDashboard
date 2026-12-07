@@ -49,7 +49,7 @@ export default defineComponent({
             chips.push({
               label: "Vacuum",
               value: room.vacuum.state,
-              tone: room.vacuum.state === "Cleaning" ? "active" : undefined,
+              tone: room.vacuum.state.toLowerCase() === "cleaning" ? "active" : undefined,
             });
           }
           break;
@@ -64,8 +64,17 @@ export default defineComponent({
               tone: room.motion.active ? "attention" : undefined,
             });
           }
-          const frontDoor = security.entries.find((e) => e.id === "front-door");
-          if (frontDoor) {
+          const frontDoor = security.entries.find(
+            (e) => e.id === floorsPageBindings.frontDoorEntryId,
+          );
+          if (frontDoor && security.hasLiveData && !frontDoor.lockAvailable) {
+            // Without a lock entity, report the contact sensor instead of a lock state.
+            chips.push(
+              frontDoor.open
+                ? { label: "Door", value: "Open", tone: "attention" }
+                : { label: "Door", value: frontDoor.statusKnown ? "Closed" : "Unavailable" },
+            );
+          } else if (frontDoor) {
             chips.push(
               frontDoor.locked
                 ? {
@@ -84,7 +93,9 @@ export default defineComponent({
           break;
         }
         case floorsPageBindings.jaicobsRoomId: {
-          const window = security.entries.find((e) => e.id === "jaicobs-room-window");
+          const window = security.entries.find(
+            (e) => e.id === floorsPageBindings.jaicobsWindowEntryId,
+          );
           if (window) {
             chips.push(
               window.open

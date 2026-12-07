@@ -1,4 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
+import type { Connection } from "home-assistant-js-websocket";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -82,6 +83,64 @@ describe("Home Assistant connection", () => {
       { domain: "switch", service: "turn_off", target: { entity_id: testKitchenLightId } },
     ]);
     expect(requests[0].service_data?.brightness_pct).toBeUndefined();
+  });
+
+  it("reuses the connection Settings validated instead of opening another", async () => {
+    let opened = 0;
+    class CountingSocket extends HomeAssistantSocket {
+      constructor(url: string) {
+        super(url);
+        opened += 1;
+      }
+    }
+    vi.stubGlobal("WebSocket", CountingSocket);
+    const settings = useSettingsStore();
+    let validated: Connection | undefined;
+    const saved = await settings.validateAndSave(
+      "https://ha.example",
+      "fixture-token",
+      (client) => {
+        validated = client;
+      },
+    );
+
+    expect(saved).toBe(true);
+    expect(await connectHa(validated)).toBe(true);
+    await vi.waitFor(() => expect(useHaStore().status).toBe("connected"));
+    expect(opened).toBe(1);
+  });
+
+  it("sends whole-house light changes as one action per domain", async () => {
+    await connectHa();
+    const rooms = useRoomsStore();
+    await vi.waitFor(() =>
+      expect(rooms.rooms.find((room) => room.id === "kitchen")?.lights).toHaveLength(1),
+    );
+    rooms.setAllLights(false);
+
+    const requests = HomeAssistantSocket.active.requests.filter(
+      (request) => request.type === "call_service",
+    );
+    expect(requests).toMatchObject([
+      {
+        domain: "light",
+        service: "turn_off",
+        target: { entity_id: [testLightId, "light.living_room_livingroom_light_2"] },
+      },
+      { domain: "switch", service: "turn_off", target: { entity_id: testKitchenLightId } },
+    ]);
+  });
+
+  it("rolls back every light in a rejected grouped action", async () => {
+    await connectHa();
+    const rooms = useRoomsStore();
+    await vi.waitFor(() => expect(rooms.selectedRoom.lights[0]?.level).toBe(50));
+    HomeAssistantSocket.active.rejectAction = true;
+    rooms.applyScene("living-room", "bright");
+    expect(rooms.selectedRoom.lights.map((light) => light.level)).toEqual([100, 100]);
+
+    await vi.waitFor(() => expect(useHaStore().message).toContain("light.turn_on"));
+    expect(rooms.selectedRoom.lights.map((light) => light.level)).toEqual([50, 0]);
   });
 
   it("uses the light entity as an action target and rolls back a rejected command", async () => {

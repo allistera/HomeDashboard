@@ -12,12 +12,6 @@ import { useHaStore } from "@/stores/ha";
 import { useSecurityStore, type ArmState, type Camera } from "@/stores/security";
 import { useSettingsStore } from "@/stores/settings";
 
-const hiddenCameraNames = new Set([
-  "g5 turret ultra high resolution channel",
-  "garden move",
-  "garden livingroom",
-]);
-
 const armOptions: { id: ArmState; name: string }[] = [
   { id: "home", name: "Home" },
   { id: "away", name: "Away" },
@@ -28,9 +22,6 @@ export default defineComponent({
   name: "SecurityPage",
   setup() {
     const security = useSecurityStore();
-    const visibleCameras = computed(() =>
-      security.cameras.filter((camera) => !hiddenCameraNames.has(camera.name.trim().toLowerCase())),
-    );
     const activity = useActivityStore();
     const ha = useHaStore();
     const settings = useSettingsStore();
@@ -91,7 +82,7 @@ export default defineComponent({
       <main class="main">
         <TopBar
           left={[
-            `${security.hasLiveData ? visibleCameras.value.filter((camera) => camera.entityId).length : visibleCameras.value.length} CAMERAS · ${entryBindings.filter((binding) => binding.sensor).length + roomBindings.filter((binding) => binding.motion).length} SENSORS`,
+            `${security.hasLiveData ? security.cameras.filter((camera) => camera.entityId).length : security.cameras.length} CAMERAS · ${entryBindings.filter((binding) => binding.sensor).length + roomBindings.filter((binding) => binding.motion).length} SENSORS`,
           ]}
           showPeople
           status={alarmUnavailable.value ? "ALARM UNAVAILABLE" : security.armLabel}
@@ -132,15 +123,15 @@ export default defineComponent({
               <span class="label">Cameras</span>
               <span class="label" style={{ letterSpacing: "normal" }}>
                 {security.hasLiveData
-                  ? `${visibleCameras.value.length} CAMERAS FOUND`
+                  ? `${security.cameras.length} CAMERAS FOUND`
                   : "RECORDING ON MOTION"}
               </span>
             </div>
             <div class="security-camera-grid">
-              {security.hasLiveData && visibleCameras.value.length === 0 && (
+              {security.hasLiveData && security.cameras.length === 0 && (
                 <p class="row__meta">No cameras found in Home Assistant.</p>
               )}
-              {visibleCameras.value.map((camera) =>
+              {security.cameras.map((camera) =>
                 security.hasLiveData ? (
                   <RoomCamera
                     key={camera.id}
@@ -244,23 +235,22 @@ export default defineComponent({
               />
             </div>
 
-            <div class="col-foot">
-              <div>
-                <div class="label">Night routine · 11:00 PM</div>
-                <div
-                  style={{
-                    fontSize: "20px",
-                    letterSpacing: "-0.02em",
-                    marginTop: "6px",
-                  }}
-                >
-                  Lock everything, arm the perimeter
+            {!security.hasLiveData && (
+              <div class="col-foot">
+                <div>
+                  <div class="label">Night routine · 11:00 PM</div>
+                  <div
+                    style={{
+                      fontSize: "20px",
+                      letterSpacing: "-0.02em",
+                      marginTop: "6px",
+                    }}
+                  >
+                    Lock everything, arm the perimeter
+                  </div>
                 </div>
               </div>
-              <button type="button" class="btn btn--small">
-                Edit
-              </button>
-            </div>
+            )}
           </div>
         </div>
 

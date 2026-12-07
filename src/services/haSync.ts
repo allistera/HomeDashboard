@@ -320,8 +320,9 @@ function entriesFrom(entities: HassEntityStates): Entry[] {
 }
 
 function camerasFrom(entities: HassEntityStates, baseUrl: string): Camera[] {
+  const hidden = new Set<string>(securityPageBindings.hiddenCameras);
   return Object.values(entities)
-    .filter((entity) => entity.entity_id.startsWith("camera."))
+    .filter((entity) => entity.entity_id.startsWith("camera.") && !hidden.has(entity.entity_id))
     .map((entity) => {
       const online = available(entity) && entity.state !== "off";
       const frontDoor = entity.entity_id === securityPageBindings.frontDoorCamera;
@@ -337,7 +338,15 @@ function camerasFrom(entities: HassEntityStates, baseUrl: string): Camera[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// Applies a Home Assistant snapshot as one patch per store, so subscribers and devtools
+// see a single change instead of one per field.
 export function applyEntities(entities: HassEntityStates, areas = emptyAreas): void {
+  const rooms = useRoomsStore();
+  const security = useSecurityStore();
+  rooms.$patch(() => security.$patch(() => syncEntities(entities, areas)));
+}
+
+function syncEntities(entities: HassEntityStates, areas: Map<string, string>): void {
   const rooms = useRoomsStore();
   const security = useSecurityStore();
   const baseUrl = useSettingsStore().url;

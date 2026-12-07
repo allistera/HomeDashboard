@@ -42,6 +42,8 @@ function trackEvent(stream: MediaStream): RTCTrackEvent {
 class FakePeer implements WebRtcPeer {
   onicecandidate: ((event: RTCPeerConnectionIceEvent) => void) | null = null;
   ontrack: ((event: RTCTrackEvent) => void) | null = null;
+  onconnectionstatechange: ((event: Event) => void) | null = null;
+  connectionState: RTCPeerConnectionState = "new";
   signalingState: RTCSignalingState = "stable";
   transceivers: string[] = [];
   dataChannels: string[] = [];
@@ -229,6 +231,23 @@ describe("startWebRtcStream", () => {
     await flush();
 
     expect(errors).toEqual(["Camera does not support WebRTC"]);
+    expect(peer.closed).toBe(true);
+    expect(connection.unsubscribed).toBe(1);
+  });
+
+  it("reports a failed peer connection and tears the session down", async () => {
+    const { connection, peer, errors } = setup();
+    await flush();
+
+    peer.connectionState = "disconnected";
+    peer.onconnectionstatechange?.(new Event("connectionstatechange"));
+    expect(errors).toEqual([]);
+
+    peer.connectionState = "failed";
+    peer.onconnectionstatechange?.(new Event("connectionstatechange"));
+    await flush();
+
+    expect(errors).toEqual(["WebRTC connection failed"]);
     expect(peer.closed).toBe(true);
     expect(connection.unsubscribed).toBe(1);
   });

@@ -34,26 +34,31 @@ export function disconnectHa(): void {
   useSecurityStore().$reset();
 }
 
-export async function connectHa(): Promise<boolean> {
+// `validated` is an already-open connection for the saved settings, such as the one
+// Settings used to check them; otherwise a new connection is opened.
+export async function connectHa(validated?: Connection): Promise<boolean> {
   const settings = useSettingsStore();
-  if (!settings.configured) return false;
+  if (!settings.configured) {
+    validated?.close();
+    return false;
+  }
   disconnectHa();
   const current = generation;
   const ha = useHaStore();
   const activity = useActivityStore();
-  ha.status = "connecting";
+  ha.connecting();
   activity.beginLoading();
   let client: Connection;
   try {
-    client = await openHaConnection(settings.url, settings.token);
+    client = validated ?? (await openHaConnection(settings.url, settings.token));
   } catch (error) {
     if (current !== generation) return false;
-    ha.status = "error";
     activity.fail();
-    ha.message =
+    ha.failed(
       error === ERR_INVALID_AUTH
         ? "Home Assistant rejected the token."
-        : "Could not open the Home Assistant connection. Check the address and browser access.";
+        : "Could not open the Home Assistant connection. Check the address and browser access.",
+    );
     return false;
   }
   if (current !== generation) {
@@ -72,12 +77,12 @@ export async function connectHa(): Promise<boolean> {
     (result) => {
       if (current !== generation) return;
       areas = result;
-      activity.entityAreas = result;
-      ha.areaAssignmentsUnavailable = false;
+      activity.setEntityAreas(result);
+      ha.setAreaAssignmentsAvailable(true);
       update();
     },
     () => {
-      if (current === generation) ha.areaAssignmentsUnavailable = true;
+      if (current === generation) ha.setAreaAssignmentsAvailable(false);
     },
   );
   subscriptions.push(() => registry.dispose());
@@ -92,14 +97,12 @@ export async function connectHa(): Promise<boolean> {
     registry.cancel();
     entities = undefined;
     activity.beginLoading();
-    ha.status = "connecting";
-    ha.message = "Connection lost. Reconnecting…";
+    ha.connecting("Connection lost. Reconnecting…");
   });
   client.addEventListener("reconnect-error", () => {
     if (current !== generation) return;
-    ha.status = "error";
     activity.fail();
-    ha.message = "Home Assistant could not reconnect. Check the saved connection.";
+    ha.failed("Home Assistant could not reconnect. Check the saved connection.");
   });
   client.addEventListener("ready", () => {
     if (current === generation) void registry.refresh();
@@ -109,9 +112,7 @@ export async function connectHa(): Promise<boolean> {
     subscribeEntityStates(client, (states) => {
       if (current !== generation || !client.connected) return;
       entities = states;
-      ha.status = "connected";
-      ha.message = "";
-      ha.entityCount = Object.keys(states).length;
+      ha.connected(Object.keys(states).length);
       update();
     }),
   );
@@ -129,7 +130,7 @@ export async function connectHa(): Promise<boolean> {
           void end().catch(() => undefined);
         }),
     ).catch(() => {
-      if (current === generation) ha.areaAssignmentsUnavailable = true;
+      if (current === generation) ha.setAreaAssignmentsAvailable(false);
     });
   }
   void register(
