@@ -165,13 +165,17 @@ describe("RoomsPage Home Assistant inventory", () => {
     }
   });
 
-  it("keeps area cameras and activity independent of the device allowlist", () => {
+  it("shows the front door camera ahead of area cameras and keeps room activity", () => {
     const camera = entity("camera.living_room", "recording", {
       friendly_name: "Living room camera",
     });
     const motion = entity("binary_sensor.other_room_motion", "on");
     applyEntities(
-      entityStates(camera, motion),
+      entityStates(
+        camera,
+        motion,
+        entity("camera.front_door_live", "idle", { friendly_name: "Front Door" }),
+      ),
       new Map([
         [camera.entity_id, "Living Room"],
         [motion.entity_id, "Living Room"],
@@ -192,9 +196,9 @@ describe("RoomsPage Home Assistant inventory", () => {
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
       expect(wrapper.get('[aria-label="Room devices"]').find("summary").exists()).toBe(false);
-      expect(
-        wrapper.find('[aria-label="Open Living room camera camera in larger view"]').exists(),
-      ).toBe(true);
+      expect(wrapper.find('[aria-label="Open Front Door camera in larger view"]').exists()).toBe(
+        true,
+      );
       expect(wrapper.text()).toContain("Motion detected in the living room");
     } finally {
       wrapper.unmount();

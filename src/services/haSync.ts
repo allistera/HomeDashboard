@@ -194,8 +194,10 @@ function syncRoom(
     );
   room.deviceCount = room.devices?.length ?? 0;
   room.offlineCount = room.devices?.filter((device) => !device.available).length ?? 0;
-  const camera = roomEntities.find((entity) => entity.entity_id.startsWith("camera."));
-  if (baseUrlChanged || membershipUpdated || changed([camera?.entity_id]))
+  const preferredCamera = binding?.camera ? entities[binding.camera] : undefined;
+  const camera =
+    preferredCamera ?? roomEntities.find((entity) => entity.entity_id.startsWith("camera."));
+  if (baseUrlChanged || membershipUpdated || changed([binding?.camera, camera?.entity_id]))
     room.camera = retainEqual(
       room.camera,
       camera
@@ -398,7 +400,12 @@ export function applyEntities(entities: HassEntityStates, areas = emptyAreas): v
     if (
       baseUrlChanged ||
       membershipUpdated ||
-      anyChanged([...ids, ...roomEntityIds(room.id), ...(binding?.deviceAllowlist ?? [])])
+      anyChanged([
+        binding?.camera,
+        ...ids,
+        ...roomEntityIds(room.id),
+        ...(binding?.deviceAllowlist ?? []),
+      ])
     ) {
       syncRoom(
         room,
