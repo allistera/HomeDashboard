@@ -231,6 +231,12 @@ export const homePageBindings: HomeBindings = {
   ],
 };
 
+export const automationsPageBindings = {
+  // Home Assistant AI Task entity that writes the automation summaries. Claude AI Task
+  // (ai_task.downstairs_cupboard_claude_ai_task) also works once its account has credit.
+  aiTaskEntity: "ai_task.downstairs_cupboard_openai_ai_task",
+} satisfies { aiTaskEntity: EntityId };
+
 export const floorsPageBindings = {
   kitchenRoomId: "kitchen",
   livingRoomId: "living-room",

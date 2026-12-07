@@ -8,6 +8,7 @@ const links = [
   { label: "ROOMS", to: "/rooms" },
   { label: "FLOORS", to: "/floors" },
   { label: "SECURITY", to: "/security" },
+  { label: "AUTOMATIONS", to: "/automations" },
 ];
 
 export default defineComponent({

@@ -13,6 +13,7 @@ import {
 } from "@/config/homeAssistant";
 import type { HueSaturation, LightColour, Room, RoomDevice } from "@/models/rooms";
 import type { Camera, Entry } from "@/models/security";
+import { useAutomationsStore } from "@/stores/automations";
 import { useRoomsStore } from "@/stores/rooms";
 import { useSecurityStore } from "@/stores/security";
 import { useSettingsStore } from "@/stores/settings";
@@ -493,6 +494,11 @@ function syncEntities(entities: HassEntityStates, areas: Map<string, string>): v
         ];
       }),
     );
+  if (initial || [...changed].some((id) => id.startsWith("automation."))) {
+    useAutomationsStore().setStates(
+      Object.values(entities).filter((entity) => entity.entity_id.startsWith("automation.")),
+    );
+  }
   syncCaches.set(rooms, {
     entities: snapshot,
     areas: areasChanged ? new Map(areas) : cached.areas,
