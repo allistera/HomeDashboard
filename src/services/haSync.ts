@@ -297,7 +297,9 @@ function entriesFrom(entities: HassEntityStates): Entry[] {
     return {
       id: binding.entryId,
       name: contact
-        ? entityName(contact).replace(/ contact$/i, "")
+        ? entityName(contact)
+            .replace(/ contact$/i, "")
+            .replace(/\b(door)(?:\s+door)+$/i, "$1")
         : binding.entryId.replaceAll("-", " "),
       kind: "door",
       open,
