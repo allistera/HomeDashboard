@@ -82,7 +82,7 @@ export const useRoomsStore = defineStore("rooms", {
     },
     washingLabel(state): string {
       if (state.washingWeatherOk === null) return "DRYING WEATHER UNAVAILABLE";
-      return state.washingWeatherOk ? "PUT OUT THE WASHING" : "DO NOT PUT OUT THE WASHING";
+      return state.washingWeatherOk ? "CAN PUT THE WASHING OUT" : "DO NOT PUT OUT THE WASHING";
     },
     washingTone(state): "ok" | "alert" | "neutral" {
       if (state.washingWeatherOk === null) return "neutral";
