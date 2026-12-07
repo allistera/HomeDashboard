@@ -59,6 +59,8 @@ export interface RoomDevice {
   name: string;
   type: string;
   available: boolean;
+  // Replaces the raw state in the device row when set, e.g. "2 targets".
+  stateLabel?: string;
   properties?: DeviceProperty[];
 }
 

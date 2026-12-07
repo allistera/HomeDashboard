@@ -5,8 +5,10 @@ import {
   homePageBindings,
   roomBindingFor,
   roomBindings,
+  roomDeviceEntityIds,
   roomEntityIds,
   securityPageBindings,
+  type EntityId,
   type EntityProperty,
 } from "@/config/homeAssistant";
 import type { HueSaturation, LightColour, Room, RoomDevice } from "@/models/rooms";
@@ -118,6 +120,21 @@ function roomDevice(entity: HassEntityState, name = entityName(entity)): RoomDev
   };
 }
 
+function targetCount(entities: HassEntityStates, targets: EntityId[]): number | null {
+  const known = targets.filter((id) => available(entities[id]));
+  if (known.length === 0) return null;
+  return known.filter((id) => entities[id]?.state === "on").length;
+}
+
+function withTargets(device: RoomDevice, count: number | null): RoomDevice {
+  if (count === null || !device.available) return device;
+  return {
+    ...device,
+    stateLabel: count === 0 ? "No targets" : `${count} ${count === 1 ? "target" : "targets"}`,
+    properties: [...(device.properties ?? []), { id: "targets", name: "targets", value: count }],
+  };
+}
+
 function lightColour(entity: HassEntityState, previous?: LightColour): LightColour | undefined {
   const attrs = entity.attributes;
   const modes = Array.isArray(attrs.supported_color_modes) ? attrs.supported_color_modes : [];
@@ -175,14 +192,17 @@ function syncRoom(
   baseUrlChanged: boolean,
 ): void {
   const binding = roomBindingFor(room.id);
-  if (changed(binding?.deviceAllowlist ?? [])) {
+  if (changed(roomDeviceEntityIds(binding))) {
     room.devices = retainEqual(
       room.devices,
       [...new Set(binding?.deviceAllowlist)]
         .filter((id) => !id.startsWith("light.") && !id.startsWith("media_player."))
         .flatMap((id) => {
           const entity = entities[id];
-          return entity ? [roomDevice(entity, binding?.deviceNames?.[id])] : [];
+          if (!entity) return [];
+          const device = roomDevice(entity, binding?.deviceNames?.[id]);
+          const targets = binding?.deviceTargets?.[id];
+          return [targets ? withTargets(device, targetCount(entities, targets)) : device];
         })
         .sort((a, b) => a.name.localeCompare(b.name)),
     );
@@ -424,7 +444,7 @@ function syncEntities(entities: HassEntityStates, areas: Map<string, string>): v
         binding?.camera,
         ...ids,
         ...roomEntityIds(room.id),
-        ...(binding?.deviceAllowlist ?? []),
+        ...roomDeviceEntityIds(binding),
       ])
     ) {
       syncRoom(
