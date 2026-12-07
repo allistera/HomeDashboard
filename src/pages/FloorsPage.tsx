@@ -118,7 +118,7 @@ export default defineComponent({
             <div class="label">Floor plan</div>
             <h1 class="hero__title">{floor.value.title}</h1>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
             <span class="label" style={{ letterSpacing: "0.06em" }}>
               {floorSummary.value}
             </span>
