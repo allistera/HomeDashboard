@@ -26,10 +26,10 @@ describe("HomePage bindings", () => {
     livingRoom.media!.title = "Night Jazz";
     livingRoom.media!.playing = true;
 
-    const backGarden = useSecurityStore().cameras.find((camera) => camera.id === "back-garden")!;
-    backGarden.live = true;
-    backGarden.snapshotUrl = "http://camera.local/back-garden-snap";
-    backGarden.streamUrl = "http://camera.local/back-garden-stream";
+    const frontDoor = useSecurityStore().cameras.find((camera) => camera.id === "front-door")!;
+    frontDoor.live = true;
+    frontDoor.snapshotUrl = "http://camera.local/front-door-snap";
+    frontDoor.streamUrl = "http://camera.local/front-door-stream";
 
     const wrapper = mount(HomePage, { global: { plugins: [pinia] } });
 
@@ -43,13 +43,13 @@ describe("HomePage bindings", () => {
     expect(wrapper.text()).toContain("Playing · Living room");
     expect(wrapper.text()).toContain("Night Jazz");
     expect(wrapper.get(".camera__stream").attributes("src")).toContain(
-      "http://camera.local/back-garden-snap",
+      "http://camera.local/front-door-snap",
     );
-    expect(wrapper.get(".camera__stream").attributes("src")).not.toContain("back-garden-stream");
+    expect(wrapper.get(".camera__stream").attributes("src")).not.toContain("front-door-stream");
 
     await wrapper.get(".camera").trigger("click");
     expect(wrapper.get('[role="dialog"] .camera-modal__stream').attributes("src")).toBe(
-      "http://camera.local/back-garden-stream",
+      "http://camera.local/front-door-stream",
     );
     expect(document.body.style.overflow).toBe("hidden");
 
@@ -59,9 +59,9 @@ describe("HomePage bindings", () => {
     wrapper.unmount();
   });
 
-  it("shows the bound Back Garden camera on Home when connected", async () => {
-    const backGarden = entity("camera.back_garden_back_garden", "idle", {
-      friendly_name: "Back Garden",
+  it("shows the bound Front Door camera on Home when connected", async () => {
+    const frontDoor = entity("camera.front_door_live", "idle", {
+      friendly_name: "Front Door",
       access_token: "fixture-camera-token",
     });
     const highResolution = entity(
@@ -73,21 +73,21 @@ describe("HomePage bindings", () => {
       },
     );
     useSettingsStore().url = "http://ha.local";
-    applyEntities(entityStates(highResolution, backGarden));
+    applyEntities(entityStates(highResolution, frontDoor));
 
     const wrapper = mount(HomePage, { global: { plugins: [pinia] } });
     try {
-      expect(wrapper.text()).toContain("Back Garden · Preview");
+      expect(wrapper.text()).toContain("Front Door · Preview");
       expect(wrapper.get(".camera__stream").attributes("src")).toContain(
-        `/api/camera_proxy/${backGarden.entity_id}?`,
+        `/api/camera_proxy/${frontDoor.entity_id}?`,
       );
       await wrapper.get(".camera").trigger("click");
-      expect(wrapper.get('[role="dialog"] .camera-modal__title').text()).toBe("Back Garden");
+      expect(wrapper.get('[role="dialog"] .camera-modal__title').text()).toBe("Front Door");
       await wrapper.get('[aria-label="Close camera view"]').trigger("click");
 
       applyEntities(entityStates(highResolution));
       await nextTick();
-      expect(wrapper.text()).toContain("Back Garden · Unavailable");
+      expect(wrapper.text()).toContain("Front Door · Unavailable");
       expect(wrapper.find(".camera__stream").exists()).toBe(false);
     } finally {
       wrapper.unmount();

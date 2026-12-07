@@ -7,7 +7,7 @@ type carries the hierarchy.
 ## Pages
 
 - **Home** (`/`) — live headline, home status summary, room list with light toggles, house temp,
-  Back Garden camera, activity feed, and scene shortcuts (Good night / Movie / Away).
+  Front Door camera, activity feed, and scene shortcuts (Good night / Movie / Away).
 - **Rooms** (`/rooms`) — room list on the left, the selected room's lights,
   climate, media, and activity as ruled rows on the right.
   Click a room's name or status on Home to open its details; its light toggle stays independent.
@@ -73,9 +73,9 @@ and **Disarm** buttons control Alarmo, and the selected mode follows Home Assist
 
 The homepage Activity feed shows Home Assistant logbook entries from the previous 24 hours and follows
 new events for `homePageBindings.activityEntityIds`. It shows the newest complete rows that fit above
-the media controls. The Home view starts `camera.back_garden_back_garden` over WebRTC when it
+the media controls. The Home view starts `camera.front_door_live` over WebRTC when it
 loads. If the live picture is still starting after five seconds, the homepage also starts Home
-Assistant's HLS stream and keeps whichever plays first. The Security grid uses that same entity
+Assistant's HLS stream and keeps whichever plays first. The Security grid uses `camera.back_garden_back_garden`
 for its Front door tile and starts HLS after WebRTC fails. If both streams fail, previews retry
 WebRTC once and then show the latest available snapshot. Enlarged viewers reuse the preview's WebRTC stream. For HLS, the inline player is detached
 while the enlarged viewer is open so only one player fetches and processes that stream.

@@ -182,9 +182,9 @@ export const homePageBindings: HomeBindings = {
   houseTemperature: { entityId: "sensor.average_indoor_temperature" },
   washingWeather: { entityId: "binary_sensor.good_drying_weather" },
   camera: {
-    entityId: "camera.back_garden_back_garden",
-    label: "Back Garden",
-    demoId: "back-garden",
+    entityId: "camera.front_door_live",
+    label: "Front Door",
+    demoId: "front-door",
   },
   alarmControlPanel: homeShortcutAlarm,
   mediaPlayer: { roomId: "living-room" },
