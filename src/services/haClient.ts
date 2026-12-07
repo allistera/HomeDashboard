@@ -1,23 +1,25 @@
 import {
-  callService,
   ERR_INVALID_AUTH,
   subscribeEntityStates,
   type Connection,
   type HassEntityStates,
 } from "home-assistant-js-websocket";
 
-import { homePageBindings, type EntityId } from "@/config/homeAssistant";
+import { homePageBindings } from "@/config/homeAssistant";
 import { subscribeHaActivity } from "@/services/haActivity";
 import { createRegistryRefresh } from "@/services/haRegistryRefresh";
 import { applyEntities } from "@/services/haSync";
-import { openHaConnection } from "@/services/haTransport";
+import {
+  closeActiveConnection,
+  openHaConnection,
+  setActiveConnection,
+} from "@/services/haTransport";
 import { useActivityStore } from "@/stores/activity";
 import { useHaStore } from "@/stores/ha";
 import { useRoomsStore } from "@/stores/rooms";
 import { useSecurityStore } from "@/stores/security";
 import { useSettingsStore } from "@/stores/settings";
 
-let connection: Connection | undefined;
 let generation = 0;
 let subscriptions: (() => void)[] = [];
 
@@ -25,8 +27,7 @@ export function disconnectHa(): void {
   generation++;
   for (const unsubscribe of subscriptions) unsubscribe();
   subscriptions = [];
-  connection?.close();
-  connection = undefined;
+  closeActiveConnection();
   useHaStore().$reset();
   useActivityStore().$reset();
   useRoomsStore().$reset();
@@ -60,7 +61,7 @@ export async function connectHa(): Promise<boolean> {
     return false;
   }
 
-  connection = client;
+  setActiveConnection(client);
   let entities: HassEntityStates | undefined;
   let areas = new Map<string, string>();
   const update = () => {
@@ -143,31 +144,4 @@ export async function connectHa(): Promise<boolean> {
     if (current === generation) activity.fail();
   });
   return true;
-}
-
-export function haConnection(): Connection | undefined {
-  return connection?.connected ? connection : undefined;
-}
-
-export type ServiceCallResult = "sent" | "failed" | "offline";
-
-export async function haCallService(
-  entityId: EntityId,
-  service: string,
-  data?: Record<string, string | number | boolean | readonly number[]>,
-): Promise<ServiceCallResult> {
-  const client = haConnection();
-  if (!client) return "offline";
-  const ha = useHaStore();
-  const domain = entityId.split(".")[0];
-  try {
-    await callService(client, domain, service, data, { entity_id: entityId });
-    if (connection === client && client.connected) ha.message = "";
-    return "sent";
-  } catch {
-    if (connection === client && client.connected) {
-      ha.message = `Home Assistant could not call ${domain}.${service}.`;
-    }
-    return "failed";
-  }
 }

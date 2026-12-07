@@ -12,11 +12,15 @@ export default defineComponent({
     const theme = useThemeStore();
     const settings = useSettingsStore();
 
+    let stopWatchingTheme: (() => void) | undefined;
     onMounted(() => {
       if (settings.configured) void connectHa();
-      theme.watchSystem();
+      stopWatchingTheme = theme.watchSystem();
     });
-    onBeforeUnmount(disconnectHa);
+    onBeforeUnmount(() => {
+      stopWatchingTheme?.();
+      disconnectHa();
+    });
 
     watchEffect(() => {
       if (theme.dark) {

@@ -10,7 +10,7 @@ import type {
   RoomsState,
 } from "@/models/rooms";
 import { roomBindingFor } from "@/config/homeAssistant";
-import { haCallService } from "@/services/haClient";
+import { haCallService } from "@/services/haTransport";
 
 export type { MediaCommand, Room, Scene, RoomsState } from "@/models/rooms";
 

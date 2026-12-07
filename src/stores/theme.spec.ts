@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useThemeStore } from "@/stores/theme";
 
 function mockMatchMedia(matches: boolean) {
-  const listeners: ((event: { matches: boolean }) => void)[] = [];
+  const listeners = new Set<(event: { matches: boolean }) => void>();
   vi.stubGlobal("matchMedia", (_query: string) => ({
     matches,
     addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => {
-      listeners.push(listener);
+      listeners.add(listener);
     },
+    removeEventListener: (_type: string, listener: (event: { matches: boolean }) => void) =>
+      listeners.delete(listener),
   }));
   return {
     fire: (next: boolean) => {
@@ -58,10 +60,13 @@ describe("theme store", () => {
     const media = mockMatchMedia(false);
     const theme = useThemeStore();
     theme.setMode("system");
-    theme.watchSystem();
+    const stop = theme.watchSystem();
     expect(theme.dark).toBe(false);
 
     media.fire(true);
+    expect(theme.dark).toBe(true);
+    stop?.();
+    media.fire(false);
     expect(theme.dark).toBe(true);
   });
 });

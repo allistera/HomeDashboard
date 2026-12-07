@@ -373,11 +373,19 @@ export function applyEntities(entities: HassEntityStates, areas = emptyAreas): v
     ? (washingBinding?.attribute ? washing.attributes[washingBinding.attribute] : washing.state) ===
       "on"
     : null;
-  rooms.setHomeClimateValues(
-    reading(entities, homePageBindings.outsideTemperature),
-    reading(entities, homePageBindings.houseTemperature),
-    reading(entities, homePageBindings.houseTarget),
-  );
+  if (
+    anyChanged([
+      homePageBindings.outsideTemperature.entityId,
+      homePageBindings.houseTemperature.entityId,
+      homePageBindings.houseTarget?.entityId,
+    ])
+  ) {
+    rooms.setHomeClimateValues(
+      reading(entities, homePageBindings.outsideTemperature),
+      reading(entities, homePageBindings.houseTemperature),
+      reading(entities, homePageBindings.houseTarget),
+    );
+  }
   for (const binding of roomBindings) {
     if (!binding.name || rooms.rooms.some((room) => room.id === binding.roomId)) continue;
     rooms.rooms.push({
@@ -398,7 +406,8 @@ export function applyEntities(entities: HassEntityStates, areas = emptyAreas): v
     const ids = members.get(room.id) ?? [];
     const previousIds = cached?.members.get(room.id) ?? [];
     const membershipUpdated =
-      ids.length !== previousIds.length || ids.some((id, index) => id !== previousIds[index]);
+      ids !== previousIds &&
+      (ids.length !== previousIds.length || ids.some((id, index) => id !== previousIds[index]));
     if (
       baseUrlChanged ||
       membershipUpdated ||

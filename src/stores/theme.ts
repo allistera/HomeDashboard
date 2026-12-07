@@ -9,10 +9,6 @@ interface ThemeState {
 
 const MODES: ThemeMode[] = ["light", "dark", "system"];
 
-// Guards against stacking duplicate OS-theme listeners if watchSystem is
-// ever called more than once (e.g. App remounting).
-let systemWatcherAttached = false;
-
 function systemPrefersDark(): boolean {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 }
@@ -36,11 +32,14 @@ export const useThemeStore = defineStore("theme", {
     },
     // Keeps "system" mode in sync with OS-level theme changes made while the app is open.
     watchSystem() {
-      if (systemWatcherAttached) return;
-      systemWatcherAttached = true;
-      window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+      const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+      if (!media) return;
+      this.systemDark = media.matches;
+      const sync = (event: MediaQueryListEvent) => {
         this.systemDark = event.matches;
-      });
+      };
+      media.addEventListener("change", sync);
+      return () => media.removeEventListener("change", sync);
     },
   },
 });
