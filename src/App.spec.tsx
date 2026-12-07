@@ -18,11 +18,11 @@ function mountApp() {
 }
 
 describe("App", () => {
-  it("renders the home page with the four nav links", async () => {
+  it("renders the home page with the five nav links", async () => {
     const { wrapper, router } = mountApp();
     await router.isReady();
     const links = wrapper.findAll(".rail__link").map((link) => link.text());
-    expect(links).toEqual(["HOME", "ROOMS", "FLOORS", "SECURITY"]);
+    expect(links).toEqual(["HOME", "ROOMS", "FLOORS", "SECURITY", "AUTOMATIONS"]);
     const warning = wrapper.get('[role="alert"]');
     expect(warning.text()).toContain("Home Assistant is not connected.");
     expect(wrapper.get(".topbar").element.nextElementSibling).toBe(warning.element);
@@ -58,6 +58,9 @@ describe("App", () => {
 
     await router.push("/security");
     expect(wrapper.text()).toContain("Secure since 7:02 PM");
+
+    await router.push("/automations");
+    expect(wrapper.get("h1").text()).toBe("Automations");
   });
 
   it("opens the chosen homepage room without navigating when its light toggle is clicked", async () => {

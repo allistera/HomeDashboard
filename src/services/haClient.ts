@@ -15,6 +15,7 @@ import {
   setActiveConnection,
 } from "@/services/haTransport";
 import { useActivityStore } from "@/stores/activity";
+import { useAutomationsStore } from "@/stores/automations";
 import { useHaStore } from "@/stores/ha";
 import { useRoomsStore } from "@/stores/rooms";
 import { useSecurityStore } from "@/stores/security";
@@ -30,6 +31,7 @@ export function disconnectHa(): void {
   closeActiveConnection();
   useHaStore().$reset();
   useActivityStore().$reset();
+  useAutomationsStore().$reset();
   useRoomsStore().$reset();
   useSecurityStore().$reset();
 }

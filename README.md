@@ -19,12 +19,15 @@ type carries the hierarchy.
   a floor switcher, and a stairs shortcut. `/energy` redirects here.
 - **Security** (`/security`) — arm state, camera wall, every door and window as
   a ruled row, presence, and today's events.
+- **Automations** (`/automations`) — every Home Assistant automation, grouped by its Home Assistant
+  category (Uncategorised last), with an AI-written summary of what it does, whether it is on, and
+  when it last ran.
 
 ## Stack
 
 - [Vue 3](https://vuejs.org) with TSX components (`@vitejs/plugin-vue-jsx`)
 - TypeScript (strict)
-- [Vue Router](https://router.vuejs.org) for the four pages
+- [Vue Router](https://router.vuejs.org) for the five pages
 - [Pinia](https://pinia.vuejs.org) stores: `activity`, `rooms`, `security`, `settings`, `theme`
 - [Vitest](https://vitest.dev) + Vue Test Utils
 - [oxlint](https://oxc.rs) for linting
@@ -75,6 +78,18 @@ The Get Jaicob shortcut stays disabled until it has a Home Assistant action. Nig
 living room's Relax scene. The Away shortcut turns off the mapped lights and can arm the configured
 alarm panel. The Security page's **Home**, **Away**,
 and **Disarm** buttons control Alarmo, and the selected mode follows Home Assistant's reported state.
+
+## Automations
+
+The Automations page lists the `automation.*` entities Home Assistant reports and reads each one's
+category and configuration over the WebSocket API (`config/category_registry/list`,
+`config/entity_registry/get_entries`, `automation/config`; reading configurations needs an
+administrator token). Summaries come from Home Assistant's AI Task integration
+(`ai_task.generate_data`) using `automationsPageBindings.aiTaskEntity`, so no AI credentials are
+stored in the browser. They are requested one at a time and cached in this browser per
+automation, so a summary is regenerated only when that automation's configuration changes. The
+configured entity is OpenAI AI Task; Claude AI Task works too once its Anthropic account has
+credit.
 
 ## Activity and cameras
 

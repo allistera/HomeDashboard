@@ -41,7 +41,12 @@ interface Request {
   service?: string;
   service_data?: { brightness_pct?: number; hs_color?: number[]; color_temp_kelvin?: number };
   target?: { entity_id: string | string[] };
+  return_response?: boolean;
+  entity_id?: string;
+  entity_ids?: string[];
 }
+
+export const testAutomationSummary = "The kitchen light turns on when someone walks in.";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -160,6 +165,18 @@ export class HomeAssistantSocket extends EventTarget {
               c: "alarmo",
               lc: 1795626720,
             },
+            "automation.kitchen_motion": {
+              s: "on",
+              a: { friendly_name: "Kitchen Motion", last_triggered: "2026-12-07T09:15:00+00:00" },
+              c: "automation-kitchen",
+              lc: 1795626720,
+            },
+            "automation.washing_machine_complete": {
+              s: "off",
+              a: { friendly_name: "Washing Machine - Complete", last_triggered: null },
+              c: "automation-washing",
+              lc: 1795626720,
+            },
           },
         });
         break;
@@ -190,6 +207,18 @@ export class HomeAssistantSocket extends EventTarget {
           ],
         });
         break;
+      case "config/category_registry/list":
+        result([{ category_id: "motion-category", name: "Motion" }]);
+        break;
+      case "config/entity_registry/get_entries":
+        result({
+          "automation.kitchen_motion": { categories: { automation: "motion-category" } },
+          "automation.washing_machine_complete": { categories: {} },
+        });
+        break;
+      case "automation/config":
+        result({ config: { alias: request.entity_id ?? "", triggers: [], actions: [] } });
+        break;
       case "call_service":
         if (this.rejectAction) {
           this.receive({
@@ -198,6 +227,8 @@ export class HomeAssistantSocket extends EventTarget {
             success: false,
             error: { code: "unauthorized", message: "denied" },
           });
+        } else if (request.return_response) {
+          result({ context: { id: "ai" }, response: { data: ` ${testAutomationSummary} ` } });
         } else {
           result({});
         }

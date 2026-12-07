@@ -1,0 +1,32 @@
+.automations__message {
+  padding: 0 40px 16px;
+}
+
+.row.automation {
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 24px;
+}
+
+.automation__name {
+  font-size: 19px;
+}
+
+.automation__summary {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.automation__summary--muted {
+  color: var(--label);
+}
+
+.automation__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
