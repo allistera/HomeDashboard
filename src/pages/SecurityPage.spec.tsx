@@ -28,11 +28,18 @@ describe("SecurityPage Home Assistant entities", () => {
     const contact = entity("binary_sensor.front_door_contact", "on", {
       friendly_name: "Front door contact",
     });
-    applyEntities(entityStates(garden, doorbell, contact));
+    const hidden = [
+      "G5 Turret Ultra High resolution channel",
+      "Garden Move",
+      "Garden Livingroom",
+    ].map((name, index) => entity(`camera.hidden_${index}`, "idle", { friendly_name: name }));
+    applyEntities(entityStates(garden, doorbell, contact, ...hidden));
 
     const wrapper = mount(SecurityPage, { global: { plugins: [pinia] } });
     try {
       expect(wrapper.text()).toContain("2 CAMERAS FOUND");
+      for (const camera of hidden)
+        expect(wrapper.text()).not.toContain(camera.attributes.friendly_name);
       expect(wrapper.text()).toContain("Garden camera");
       expect(wrapper.text()).toContain("Camera offline");
       expect(wrapper.text()).toContain("OPEN");
@@ -40,7 +47,7 @@ describe("SecurityPage Home Assistant entities", () => {
       applyEntities(entityStates(doorbell, contact));
       await nextTick();
       expect(wrapper.text()).not.toContain("Garden camera");
-      applyEntities(entityStates(contact));
+      applyEntities(entityStates(contact, ...hidden));
       await nextTick();
       expect(wrapper.text()).toContain("No cameras found in Home Assistant.");
     } finally {
