@@ -52,7 +52,7 @@ describe("Home Assistant status and presence", () => {
       const popover = wrapper.get('[role="tooltip"]');
       expect(wrapper.text()).toContain("1 PERSON HOME");
       expect(popover.findAll(".topbar__popover-row").map((row) => row.text())).toEqual([
-        "AllisterHOME",
+        "Allister",
       ]);
 
       applyEntities(entityStates(away, unknown));
