@@ -26,7 +26,7 @@ describe("SecurityPage Home Assistant entities", () => {
     const garden = entity("camera.garden", "recording", { friendly_name: "Garden camera" });
     const doorbell = entity("camera.doorbell", "unavailable", { friendly_name: "Doorbell" });
     const contact = entity("binary_sensor.front_door_contact", "on", {
-      friendly_name: "Front door contact",
+      friendly_name: "Front Door Door contact",
     });
     const hidden = [
       "G5 Turret Ultra High resolution channel",
@@ -42,8 +42,9 @@ describe("SecurityPage Home Assistant entities", () => {
         expect(wrapper.text()).not.toContain(camera.attributes.friendly_name);
       expect(wrapper.text()).toContain("Garden camera");
       expect(wrapper.text()).toContain("Camera offline");
+      expect(wrapper.get(".row--flagged .row__name").text()).toBe("Front Door");
       expect(wrapper.text()).toContain("OPEN");
-      expect(wrapper.find('[aria-label="Front door lock"]').exists()).toBe(false);
+      expect(wrapper.find('[aria-label="Front Door lock"]').exists()).toBe(false);
       applyEntities(entityStates(doorbell, contact));
       await nextTick();
       expect(wrapper.text()).not.toContain("Garden camera");
