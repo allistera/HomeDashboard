@@ -52,7 +52,10 @@ Media players appear in the room’s playback controls and are excluded from the
 Light entities appear under **Lights** and are excluded from device counts. The kitchen uses
 `switch.kitchen_light` for on/off control. Select a light's colour swatch to adjust
 its colour or white temperature, depending on the modes the light reports. **Apply to room**
-sends the selected setting to every compatible light in that room. Main Bedroom uses its temperature and humidity
+sends the selected setting to every compatible light in that room. A room's `deviceTargets` maps a
+device to its target sensors: the Living room presence sensor row shows how many of its three
+`target_N_active` sensors are on ("1 target", "No targets") instead of on/off, and falls back to
+the plain state when the target sensors are unavailable. Main Bedroom uses its temperature and humidity
 sensor and Hue Tap Dial entities. The security camera wall discovers camera
 entities. Contact sensors report open or closed. Lock controls appear only for an available
 lock entity. Without a lock entity, the Floors page reports the front door's contact sensor

@@ -165,6 +165,41 @@ describe("RoomsPage Home Assistant inventory", () => {
     }
   });
 
+  it("shows the living room presence sensor's live target count instead of its state", async () => {
+    const occupancy = entity("binary_sensor.living_room_presence_sensor_occupancy", "on", {
+      friendly_name: "Presence Sensor Occupancy",
+    });
+    const target = (index: number, state: string) =>
+      entity(`binary_sensor.living_room_presence_sensor_target_${index}_active`, state);
+    applyEntities(entityStates(occupancy, target(1, "on"), target(2, "off"), target(3, "off")));
+
+    const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
+    try {
+      const presenceState = () =>
+        wrapper
+          .findAll('[aria-label="Room devices"] summary')
+          .find((row) => row.get(".row__name").text() === "Presence Sensor Occupancy")
+          ?.get("span.row__meta")
+          .text();
+      expect(presenceState()).toBe("1 target");
+
+      applyEntities(entityStates(occupancy, target(1, "on"), target(2, "on"), target(3, "off")));
+      await nextTick();
+      expect(presenceState()).toBe("2 targets");
+
+      const empty = { ...occupancy, state: "off" };
+      applyEntities(entityStates(empty, target(1, "off"), target(2, "off"), target(3, "off")));
+      await nextTick();
+      expect(presenceState()).toBe("No targets");
+
+      applyEntities(entityStates(occupancy));
+      await nextTick();
+      expect(presenceState()).toBe("on");
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it("shows the front door camera ahead of area cameras and keeps room activity", () => {
     const camera = entity("camera.living_room", "recording", {
       friendly_name: "Living room camera",

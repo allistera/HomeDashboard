@@ -17,6 +17,7 @@ export default defineComponent({
   },
   setup(props) {
     const stateLabel = computed(() => {
+      if (props.device.stateLabel) return props.device.stateLabel;
       const state = props.device.properties?.find((property) => property.id === "state");
       if (!state) return "Unknown";
       return propertyValue({

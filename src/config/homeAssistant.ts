@@ -10,6 +10,8 @@ interface RoomBinding {
   areas: string[];
   deviceAllowlist: EntityId[];
   deviceNames?: Partial<Record<EntityId, string>>;
+  // Devices listed here show how many of their target sensors are on instead of their own state.
+  deviceTargets?: Partial<Record<EntityId, EntityId[]>>;
   name?: string;
   floor?: string;
   lights: { lightId: string; entityId: EntityId }[];
@@ -34,6 +36,13 @@ export const roomBindings: RoomBinding[] = [
       "binary_sensor.living_room_presence_sensor_occupancy",
     ],
     deviceNames: { "sensor.livingroom_temperature_temperature": "Livingroom Temperature" },
+    deviceTargets: {
+      "binary_sensor.living_room_presence_sensor_occupancy": [
+        "binary_sensor.living_room_presence_sensor_target_1_active",
+        "binary_sensor.living_room_presence_sensor_target_2_active",
+        "binary_sensor.living_room_presence_sensor_target_3_active",
+      ],
+    },
     lights: [
       { lightId: "livingroom-light", entityId: "light.living_room_livingroom_light" },
       { lightId: "livingroom-light-2", entityId: "light.living_room_livingroom_light_2" },
@@ -131,6 +140,15 @@ export const roomBindings: RoomBinding[] = [
 
 export function roomBindingFor(roomId: string): RoomBinding | undefined {
   return roomBindings.find((binding) => binding.roomId === roomId);
+}
+
+// Entities that affect a room's Devices list: the allowlist and any target sensors behind it.
+export function roomDeviceEntityIds(binding: RoomBinding | undefined): EntityId[] {
+  if (!binding) return [];
+  return [
+    ...binding.deviceAllowlist,
+    ...Object.values(binding.deviceTargets ?? {}).flatMap((targets) => targets ?? []),
+  ];
 }
 
 export function roomEntityIds(roomId: string): string[] {
