@@ -20,6 +20,8 @@ interface RoomBinding {
   vacuum?: EntityId;
 }
 
+const outdoorTemperature: EntityProperty = { entityId: "weather.home", attribute: "temperature" };
+
 export const roomBindings: RoomBinding[] = [
   {
     roomId: "living-room",
@@ -106,6 +108,7 @@ export const roomBindings: RoomBinding[] = [
   {
     roomId: "garden",
     areas: ["Back Garden"],
+    temperature: outdoorTemperature,
     deviceAllowlist: ["camera.back_garden_back_garden_high_resolution_channel"],
     lights: [],
   },
@@ -178,7 +181,7 @@ const homeShortcutAlarm =
   "alarm_control_panel.downstairs_cupboard_udm_se_colliery_lane_alarm_manager";
 
 export const homePageBindings: HomeBindings = {
-  outsideTemperature: { entityId: "weather.home", attribute: "temperature" },
+  outsideTemperature: outdoorTemperature,
   houseTemperature: { entityId: "sensor.average_indoor_temperature" },
   washingWeather: { entityId: "binary_sensor.good_drying_weather" },
   camera: {
