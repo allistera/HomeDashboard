@@ -4,7 +4,7 @@ import { defineStore } from "pinia";
 import type { ArmState, Entry, Person, SecurityState } from "@/models/security";
 export type { ArmState, Entry, Camera, Person, SecurityEvent } from "@/models/security";
 import { entryBindings, homePageBindings, securityPageBindings } from "@/config/homeAssistant";
-import { haCallService } from "@/services/haClient";
+import { haCallService } from "@/services/haTransport";
 
 const armModes = {
   home: { state: "armed_home", action: "alarm_arm_home" },

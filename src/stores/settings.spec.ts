@@ -80,6 +80,25 @@ describe("settings store", () => {
     expect(socket).not.toHaveBeenCalled();
   });
 
+  it("keeps settings cleared when an earlier validation finishes", async () => {
+    const settings = useSettingsStore();
+    const pending = settings.validateAndSave("http://ha.local", "token-123");
+    settings.clear();
+    expect(await pending).toBe(false);
+    expect(settings.validation).toBe("idle");
+    expect(settings.configured).toBe(false);
+    expect(localStorage.getItem(HA_TOKEN_KEY)).toBeNull();
+  });
+
+  it("keeps the newer validation result when an older request fails", async () => {
+    const settings = useSettingsStore();
+    const older = settings.validateAndSave("http://ha.local", "bad-token");
+    const newer = settings.validateAndSave("http://new.local", "token-123");
+    expect(await Promise.all([older, newer])).toEqual([false, true]);
+    expect(settings.url).toBe("http://new.local");
+    expect(settings.validation).toBe("valid");
+  });
+
   it("clears saved settings", async () => {
     const settings = useSettingsStore();
     await settings.validateAndSave("http://ha.local:8123", "token-123");

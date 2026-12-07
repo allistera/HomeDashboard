@@ -55,21 +55,24 @@ function sourceNameFrom(entry: HaLogbookEntry): string {
   return "Home Assistant";
 }
 
+const statePhrases = new Map([
+  ["on", "turned on"],
+  ["off", "turned off"],
+  ["open", "opened"],
+  ["closed", "closed"],
+  ["locked", "locked"],
+  ["unlocked", "unlocked"],
+  ["home", "arrived home"],
+  ["not_home", "left home"],
+  ["playing", "started playing"],
+  ["unavailable", "became unavailable"],
+]);
+
+const eventTimeFormatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+
 function stateText(state: string): string {
   const normalized = state.trim().toLowerCase();
-  const phrases = new Map([
-    ["on", "turned on"],
-    ["off", "turned off"],
-    ["open", "opened"],
-    ["closed", "closed"],
-    ["locked", "locked"],
-    ["unlocked", "unlocked"],
-    ["home", "arrived home"],
-    ["not_home", "left home"],
-    ["playing", "started playing"],
-    ["unavailable", "became unavailable"],
-  ]);
-  return phrases.get(normalized) ?? `changed to ${titleCase(state)}`;
+  return statePhrases.get(normalized) ?? `changed to ${titleCase(state)}`;
 }
 
 export function activityEventFromHa(entry: HaLogbookEntry): ActivityEvent | null {
@@ -83,9 +86,7 @@ export function activityEventFromHa(entry: HaLogbookEntry): ActivityEvent | null
   const text = detail.toLowerCase().startsWith(sourceName.toLowerCase())
     ? detail
     : `${sourceName} ${detail}`;
-  const time = new Date(occurredAt)
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    .replace(/\s?[AP]M$/, "");
+  const time = eventTimeFormatter.format(new Date(occurredAt)).replace(/\s?[AP]M$/, "");
 
   return {
     id: [

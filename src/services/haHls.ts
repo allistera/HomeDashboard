@@ -1,4 +1,4 @@
-import { haConnection } from "@/services/haClient";
+import { haConnection } from "@/services/haTransport";
 import { useSettingsStore } from "@/stores/settings";
 
 export async function requestHaHlsUrl(entityId: string): Promise<string | null> {

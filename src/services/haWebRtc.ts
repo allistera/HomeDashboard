@@ -1,4 +1,4 @@
-import { haConnection } from "@/services/haClient";
+import { haConnection } from "@/services/haTransport";
 
 // Signalling for Home Assistant's `camera/webrtc/*` WebSocket commands. The
 // media itself flows peer-to-peer between the browser and go2rtc; Home

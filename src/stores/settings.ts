@@ -8,6 +8,7 @@ export const HA_TOKEN_KEY = "dedridge.ha.token";
 export type ValidationState = "idle" | "checking" | "valid" | "error";
 
 interface SettingsState {
+  validationAttempt: number;
   url: string;
   token: string;
   validation: ValidationState;
@@ -28,6 +29,7 @@ export function normalizeUrl(input: string): string {
 
 export const useSettingsStore = defineStore("settings", {
   state: (): SettingsState => ({
+    validationAttempt: 0,
     url: localStorage.getItem(HA_URL_KEY) ?? "",
     token: localStorage.getItem(HA_TOKEN_KEY) ?? "",
     validation: "idle",
@@ -40,6 +42,7 @@ export const useSettingsStore = defineStore("settings", {
   },
   actions: {
     async validateAndSave(url: string, token: string): Promise<boolean> {
+      const attempt = ++this.validationAttempt;
       const normalized = normalizeUrl(url);
       const trimmedToken = token.trim();
       if (normalized === "" || trimmedToken === "") {
@@ -54,6 +57,7 @@ export const useSettingsStore = defineStore("settings", {
         const connection = await openHaConnection(normalized, trimmedToken);
         connection.close();
       } catch (error) {
+        if (attempt !== this.validationAttempt) return false;
         this.validation = "error";
         this.message =
           error === ERR_INVALID_AUTH
@@ -62,6 +66,7 @@ export const useSettingsStore = defineStore("settings", {
         return false;
       }
 
+      if (attempt !== this.validationAttempt) return false;
       this.url = normalized;
       this.token = trimmedToken;
       localStorage.setItem(HA_URL_KEY, this.url);
@@ -71,6 +76,7 @@ export const useSettingsStore = defineStore("settings", {
       return true;
     },
     clear() {
+      this.validationAttempt++;
       localStorage.removeItem(HA_URL_KEY);
       localStorage.removeItem(HA_TOKEN_KEY);
       this.url = "";
