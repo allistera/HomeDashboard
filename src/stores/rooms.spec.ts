@@ -98,7 +98,7 @@ describe("rooms store", () => {
     expect(rooms.washingTone).toBe("alert");
 
     applyEntities(entityStates(entity(sensorId, "on")));
-    expect(rooms.washingLabel).toBe("PUT OUT THE WASHING");
+    expect(rooms.washingLabel).toBe("CAN PUT THE WASHING OUT");
     expect(rooms.washingTone).toBe("ok");
 
     applyEntities(entityStates(entity(sensorId, "unavailable")));
