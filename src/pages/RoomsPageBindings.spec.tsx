@@ -35,12 +35,11 @@ describe("RoomsPage Home Assistant inventory", () => {
       const devices = wrapper.get('[aria-label="Room devices"]');
       expect(devices.findAll("summary").map((row) => row.get(".row__name").text())).toEqual([
         "Livingroom Temperature",
-        "Room media",
       ]);
       const summaryStates = () =>
         devices.findAll("summary").map((row) => row.get("span.row__meta").text());
-      expect(summaryStates()).toEqual(["18 °C", "unavailable"]);
-      expect(wrapper.text()).toContain("2 devices · 1 offline");
+      expect(summaryStates()).toEqual(["18 °C"]);
+      expect(wrapper.text()).toContain("1 devices · 0 offline");
 
       const updatedTemperature = { ...temperature, state: "19" };
       applyEntities(
@@ -48,7 +47,7 @@ describe("RoomsPage Home Assistant inventory", () => {
         areas,
       );
       await nextTick();
-      expect(summaryStates()).toEqual(["19 °C", "playing"]);
+      expect(summaryStates()).toEqual(["19 °C"]);
 
       applyEntities(entityStates(updatedTemperature, diagnostic), areas);
       await nextTick();

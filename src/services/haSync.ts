@@ -179,7 +179,7 @@ function syncRoom(
     room.devices = retainEqual(
       room.devices,
       [...new Set(binding?.deviceAllowlist)]
-        .filter((id) => !id.startsWith("light."))
+        .filter((id) => !id.startsWith("light.") && !id.startsWith("media_player."))
         .flatMap((id) => {
           const entity = entities[id];
           return entity ? [roomDevice(entity, binding?.deviceNames?.[id])] : [];

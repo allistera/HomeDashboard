@@ -26,7 +26,6 @@ export const roomBindings: RoomBinding[] = [
     areas: ["Living Room"],
     deviceAllowlist: [
       "sensor.livingroom_temperature_temperature",
-      "media_player.living_room_apple_tv",
       "binary_sensor.living_room_presence_sensor_occupancy",
     ],
     deviceNames: { "sensor.livingroom_temperature_temperature": "Livingroom Temperature" },
@@ -91,7 +90,7 @@ export const roomBindings: RoomBinding[] = [
   {
     roomId: "jaicobs-room",
     areas: ["Jaicobs Room"],
-    deviceAllowlist: ["media_player.jaicobs_room_jaicobs_xbox", "sensor.jaicob_s_room_temperature"],
+    deviceAllowlist: ["sensor.jaicob_s_room_temperature"],
     lights: [],
     temperature: { entityId: "sensor.jaicob_s_room_temperature" },
     media: "media_player.jaicobs_room_jaicobs_xbox",
