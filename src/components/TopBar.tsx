@@ -68,7 +68,6 @@ export default defineComponent({
                       <span key={person.id} class="topbar__popover-row">
                         <span class="topbar__popover-dot" style={{ background: person.color }} />
                         <span>{person.name}</span>
-                        <span class="topbar__popover-status">{person.status}</span>
                       </span>
                     ))}
                     {security.peopleAtHome.length === 0 && (
