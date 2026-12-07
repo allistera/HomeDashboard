@@ -14,18 +14,21 @@ interface RoomBinding {
   floor?: string;
   lights: { lightId: string; entityId: EntityId }[];
   temperature?: EntityProperty;
+  camera?: EntityId;
   climate?: EntityId;
   media?: EntityId;
   motion?: EntityId;
   vacuum?: EntityId;
 }
 
+const frontDoorCamera = "camera.front_door_live";
 const outdoorTemperature: EntityProperty = { entityId: "weather.home", attribute: "temperature" };
 
 export const roomBindings: RoomBinding[] = [
   {
     roomId: "living-room",
     areas: ["Living Room"],
+    camera: frontDoorCamera,
     deviceAllowlist: [
       "sensor.livingroom_temperature_temperature",
       "binary_sensor.living_room_presence_sensor_occupancy",
@@ -184,7 +187,7 @@ export const homePageBindings: HomeBindings = {
   houseTemperature: { entityId: "sensor.average_indoor_temperature" },
   washingWeather: { entityId: "binary_sensor.good_drying_weather" },
   camera: {
-    entityId: "camera.front_door_live",
+    entityId: frontDoorCamera,
     label: "Front Door",
     demoId: "front-door",
   },
