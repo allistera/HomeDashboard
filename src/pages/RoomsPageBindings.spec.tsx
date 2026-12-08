@@ -95,6 +95,39 @@ describe("RoomsPage Home Assistant inventory", () => {
     }
   });
 
+  it("controls both Christmas Tree switches with one toggle and follows either switch", async () => {
+    const fan = entity("switch.fan_plug", "off");
+    const socket = entity("switch.living_room_power_socket", "off");
+    const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
+    applyEntities(entityStates(fan, socket));
+    const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
+    try {
+      const toggle = wrapper.get('[aria-label="Christmas Tree power"]');
+      expect(toggle.attributes("aria-checked")).toBe("false");
+      await toggle.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(
+        [fan.entity_id, socket.entity_id],
+        "turn_on",
+        undefined,
+      );
+      applyEntities(entityStates(fan, { ...socket, state: "on" }));
+      await nextTick();
+      expect(toggle.attributes("aria-checked")).toBe("true");
+      await toggle.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(
+        [fan.entity_id, socket.entity_id],
+        "turn_off",
+        undefined,
+      );
+      applyEntities(entityStates({ ...socket, state: "on" }));
+      await nextTick();
+      expect(toggle.attributes("aria-checked")).toBe("true");
+    } finally {
+      wrapper.unmount();
+      send.mockRestore();
+    }
+  });
+
   it("lists and activates only scenes and effects available to the selected light", async () => {
     const light = entity("light.living_room_tv_lightning", "off", { effect_list: ["Aurora"] });
     const scene = entity("scene.movie", "unknown", {
