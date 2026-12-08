@@ -48,6 +48,7 @@ export const roomBindings: RoomBinding[] = [
       { lightId: "livingroom-light-2", entityId: "light.living_room_livingroom_light_2" },
       { lightId: "tv-backlight", entityId: "light.living_room_tv_backlight" },
       { lightId: "christmas-tree", entityId: "switch.fan_plug", name: "Christmas Tree" },
+      { lightId: "tv-lightning", entityId: "light.living_room_tv_lightning", name: "TV Lightning" },
     ],
     temperature: { entityId: "sensor.livingroom_temperature_temperature" },
     media: "media_player.living_room_apple_tv",

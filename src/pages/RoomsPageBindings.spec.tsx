@@ -71,7 +71,8 @@ describe("RoomsPage Home Assistant inventory", () => {
       friendly_name: "TV Backlight",
     });
     const tree = entity("switch.fan_plug", "off", { friendly_name: "Fan Plug" });
-    applyEntities(entityStates(livingRoom, diningRoom, backlight, tree));
+    const tvLightning = entity("light.living_room_tv_lightning", "off");
+    applyEntities(entityStates(livingRoom, diningRoom, backlight, tree, tvLightning));
 
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
@@ -81,6 +82,7 @@ describe("RoomsPage Home Assistant inventory", () => {
         "Dining Room",
         "TV Backlight",
         "Christmas Tree",
+        "TV Lightning",
       ]);
       const backlightToggle = wrapper.get('[aria-label="TV Backlight power"]');
       expect(backlightToggle.attributes("aria-checked")).toBe("true");
