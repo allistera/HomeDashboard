@@ -34,13 +34,8 @@ describe("RoomsPage Home Assistant inventory", () => {
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
       const devices = wrapper.get('[aria-label="Room devices"]');
-      expect(devices.findAll("summary").map((row) => row.get(".row__name").text())).toEqual([
-        "Livingroom Temperature",
-      ]);
-      const summaryStates = () =>
-        devices.findAll("summary").map((row) => row.get("span.row__meta").text());
-      expect(summaryStates()).toEqual(["18 °C"]);
-      expect(wrapper.text()).toContain("1 devices · 0 offline");
+      expect(devices.findAll("summary")).toHaveLength(0);
+      expect(wrapper.get(".hero__sub").text()).toContain("temperature 18.0°");
 
       const updatedTemperature = { ...temperature, state: "19" };
       applyEntities(
@@ -48,14 +43,14 @@ describe("RoomsPage Home Assistant inventory", () => {
         areas,
       );
       await nextTick();
-      expect(summaryStates()).toEqual(["19 °C"]);
+      expect(wrapper.get(".hero__sub").text()).toContain("temperature 19.0°");
 
       applyEntities(entityStates(updatedTemperature, diagnostic), areas);
       await nextTick();
-      expect(devices.text()).toContain("19 °C");
+      expect(devices.findAll("summary")).toHaveLength(0);
       expect(devices.text()).not.toContain("Room media");
       expect(devices.text()).not.toContain("Signal strength");
-      expect(wrapper.text()).toContain("1 devices · 0 offline");
+      expect(wrapper.text()).toContain("0 devices · 0 offline");
     } finally {
       wrapper.unmount();
     }
@@ -335,7 +330,6 @@ describe("RoomsPage Home Assistant inventory", () => {
       expect(devices.findAll("summary").map((row) => row.get(".row__name").text())).toEqual([
         "Bedroom Humidity",
         "Bedroom Switch Rotary",
-        "Bedroom Temperature",
       ]);
       expect(wrapper.find(".brightness-slider").exists()).toBe(false);
     } finally {
@@ -343,7 +337,7 @@ describe("RoomsPage Home Assistant inventory", () => {
     }
   });
 
-  it("shows the live temperature for Jaicob's room in the summary and Devices", () => {
+  it("shows the live temperature for Jaicob's room only in the summary", () => {
     const temperature = entity("sensor.jaicob_s_room_temperature", "21.5", {
       friendly_name: "Jaicob's Room Temperature",
       unit_of_measurement: "°C",
@@ -354,9 +348,7 @@ describe("RoomsPage Home Assistant inventory", () => {
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
       expect(wrapper.get(".hero__sub").text()).toContain("temperature 21.5°");
-      const device = wrapper.get('[aria-label="Room devices"] summary');
-      expect(device.get(".row__name").text()).toBe("Jaicob's Room Temperature");
-      expect(device.get("span.row__meta").text()).toBe("21.5 °C");
+      expect(wrapper.findAll('[aria-label="Room devices"] summary')).toHaveLength(0);
     } finally {
       wrapper.unmount();
     }
@@ -393,12 +385,12 @@ describe("RoomsPage Home Assistant inventory", () => {
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
       const devices = wrapper.get('[aria-label="Room devices"]');
-      expect(devices.findAll("summary")).toHaveLength(1);
-      expect(devices.text()).toContain("Hallway Temperature");
+      expect(devices.findAll("summary")).toHaveLength(0);
+      expect(wrapper.get(".hero__sub").text()).toContain("temperature 19.0°");
       expect(
         wrapper.get('[aria-label="Downstairs Hallway Light power"]').attributes("aria-checked"),
       ).toBe("true");
-      expect(useRoomsStore().selectedRoom.deviceCount).toBe(1);
+      expect(useRoomsStore().selectedRoom.deviceCount).toBe(0);
     } finally {
       wrapper.unmount();
     }

@@ -9,7 +9,6 @@ interface RoomBinding {
   roomId: string;
   areas: string[];
   deviceAllowlist: EntityId[];
-  deviceNames?: Partial<Record<EntityId, string>>;
   // Devices listed here show how many of their target sensors are on instead of their own state.
   deviceTargets?: Partial<Record<EntityId, EntityId[]>>;
   name?: string;
@@ -31,11 +30,7 @@ export const roomBindings: RoomBinding[] = [
     roomId: "living-room",
     areas: ["Living Room"],
     camera: frontDoorCamera,
-    deviceAllowlist: [
-      "sensor.livingroom_temperature_temperature",
-      "binary_sensor.living_room_presence_sensor_occupancy",
-    ],
-    deviceNames: { "sensor.livingroom_temperature_temperature": "Livingroom Temperature" },
+    deviceAllowlist: ["binary_sensor.living_room_presence_sensor_occupancy"],
     deviceTargets: {
       "binary_sensor.living_room_presence_sensor_occupancy": [
         "binary_sensor.living_room_presence_sensor_target_1_active",
@@ -61,11 +56,7 @@ export const roomBindings: RoomBinding[] = [
   {
     roomId: "kitchen",
     areas: ["Kitchen"],
-    deviceAllowlist: [
-      "switch.kitchen_light",
-      "sensor.kitchen_temperature_temperature",
-      "binary_sensor.kitchen_motion_occupancy",
-    ],
+    deviceAllowlist: ["switch.kitchen_light", "binary_sensor.kitchen_motion_occupancy"],
     lights: [{ lightId: "kitchen-light", entityId: "switch.kitchen_light" }],
     temperature: { entityId: "sensor.kitchen_temperature_temperature" },
     motion: "binary_sensor.kitchen_motion_occupancy",
@@ -73,10 +64,7 @@ export const roomBindings: RoomBinding[] = [
   {
     roomId: "hallway",
     areas: ["Downstairs Hallway", "Upstairs Hallway"],
-    deviceAllowlist: [
-      "sensor.hallway_temperature_temperature",
-      "binary_sensor.hallway_motion_occupancy",
-    ],
+    deviceAllowlist: ["binary_sensor.hallway_motion_occupancy"],
     lights: [
       {
         lightId: "downstairs-hallway-light",
@@ -94,7 +82,6 @@ export const roomBindings: RoomBinding[] = [
     roomId: "bedroom",
     areas: ["Main Bedroom"],
     deviceAllowlist: [
-      "sensor.bedroom_temperature_temperature",
       "sensor.bedroom_temperature_humidity",
       "sensor.bedroom_temperature_battery",
       "sensor.main_bedroom_bedroom_switch_battery",
@@ -110,7 +97,7 @@ export const roomBindings: RoomBinding[] = [
   {
     roomId: "jaicobs-room",
     areas: ["Jaicobs Room"],
-    deviceAllowlist: ["sensor.jaicob_s_room_temperature"],
+    deviceAllowlist: [],
     lights: [],
     temperature: { entityId: "sensor.jaicob_s_room_temperature" },
     media: "media_player.jaicobs_room_jaicobs_xbox",
@@ -118,7 +105,7 @@ export const roomBindings: RoomBinding[] = [
   {
     roomId: "elsies-room",
     areas: ["Elsies Room", "Elsie’s bedroom"],
-    deviceAllowlist: ["sensor.elsie_s_room_temperature"],
+    deviceAllowlist: [],
     lights: [{ lightId: "ceiling", entityId: "light.elsies_bedroom_elsies_light" }],
     temperature: { entityId: "sensor.elsie_s_room_temperature" },
   },
@@ -134,10 +121,7 @@ export const roomBindings: RoomBinding[] = [
     name: "Toilet",
     floor: "Ground floor",
     areas: ["Toilet"],
-    deviceAllowlist: [
-      "sensor.toilet_temperature_temperature",
-      "binary_sensor.toilet_motion_occupancy",
-    ],
+    deviceAllowlist: ["binary_sensor.toilet_motion_occupancy"],
     lights: [{ lightId: "toilet_toilet_light", entityId: "light.toilet_toilet_light" }],
     temperature: { entityId: "sensor.toilet_temperature_temperature" },
     motion: "binary_sensor.toilet_motion_occupancy",

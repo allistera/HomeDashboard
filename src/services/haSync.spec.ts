@@ -60,7 +60,7 @@ describe("incremental Home Assistant synchronization", () => {
     const kitchenDevices = rooms.rooms.find((room) => room.id === "kitchen")!.devices;
     applyEntities(entityStates(light, { ...temperature, state: "20" }, kitchen));
     expect(living.temp).toBe(20);
-    expect(living.devices?.[0]?.properties?.[0]?.value).toBe("20");
+    expect(living.devices).toEqual([]);
     expect(living.lights).toBe(lights);
     expect(rooms.rooms.find((room) => room.id === "kitchen")!.devices).toBe(kitchenDevices);
     applyEntities(
@@ -77,19 +77,19 @@ describe("incremental Home Assistant synchronization", () => {
 
   it("handles additions and removals, including allowlisted devices outside their room area", () => {
     const camera = entity("camera.room", "idle", { access_token: "token" });
-    const temperature = entity(temperatureId, "20");
+    const occupancy = entity("binary_sensor.living_room_presence_sensor_occupancy", "on");
     const states = entityStates(camera);
     const areas = new Map([
       [camera.entity_id, "Living Room"],
-      [temperatureId, "Kitchen"],
+      [occupancy.entity_id, "Kitchen"],
     ]);
     applyEntities(states, areas);
     const rooms = useRoomsStore();
     expect(rooms.selectedRoom.camera?.id).toBe(camera.entity_id);
-    states[temperatureId] = temperature;
+    states[occupancy.entity_id] = occupancy;
     applyEntities(states, areas);
     expect(rooms.selectedRoom.deviceCount).toBe(1);
-    delete states[temperatureId];
+    delete states[occupancy.entity_id];
     delete states[camera.entity_id];
     applyEntities(states, areas);
     expect(rooms.selectedRoom.deviceCount).toBe(0);

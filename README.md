@@ -51,6 +51,7 @@ The dashboard's room, weather, presence, and security bindings are in
 [`src/config/homeAssistant.ts`](src/config/homeAssistant.ts). Edit a room's `deviceAllowlist` to
 choose which Home Assistant entity IDs appear in its **Devices** list and counts. Each row displays
 the entity’s current state, including its unit when available. An empty list shows no devices. Room cameras and activity use Home Assistant area assignments. The Living room prefers the front door camera (`camera.front_door_live`) when present.
+Room temperatures appear in the subtitle and are excluded from the Devices list and counts.
 Media players appear in the room’s playback controls and are excluded from the Devices list and counts.
 Light entities appear under **Lights** and are excluded from device counts. The living room’s **Christmas Tree** toggle uses the Home Assistant light group
 `light.living_room_christmas_tree_lights_2`. It shows on when either member is on
