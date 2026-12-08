@@ -243,7 +243,7 @@ function syncRoom(
         return [
           {
             id: light.lightId,
-            name: entityName(entity).trim(),
+            name: light.name ?? entityName(entity).trim(),
             dimmable,
             colour: lightColour(
               entity,
