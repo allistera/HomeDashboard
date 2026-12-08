@@ -9,7 +9,12 @@ import type {
   Scene,
   RoomsState,
 } from "@/models/rooms";
-import { outdoorRoomId, roomBindingFor, type EntityId } from "@/config/homeAssistant";
+import {
+  lightEntityIds,
+  outdoorRoomId,
+  roomBindingFor,
+  type EntityId,
+} from "@/config/homeAssistant";
 import { haCallService } from "@/services/haTransport";
 
 export type { MediaCommand, Room, Scene, RoomsState } from "@/models/rooms";
@@ -38,16 +43,14 @@ function pushLights(changes: LightLevelChange[]): void {
       ?.lights.find((item) => item.id === lightId);
     const previous = light?.level ?? 0;
     if (light) light.level = level;
-    const entityId = roomBindingFor(roomId)?.lights.find(
-      (binding) => binding.lightId === lightId,
-    )?.entityId;
-    if (!rooms.hasLiveData || !entityId) continue;
+    const binding = roomBindingFor(roomId)?.lights.find((binding) => binding.lightId === lightId);
+    if (!rooms.hasLiveData || !binding) continue;
 
     const service = level === 0 ? "turn_off" : "turn_on";
     const brightness = level > 0 && light?.dimmable ? level : undefined;
-    const key = `${entityId.split(".")[0]}:${service}:${brightness ?? ""}`;
+    const key = `${binding.entityId.split(".")[0]}:${service}:${brightness ?? ""}`;
     const command = commands.get(key) ?? { entityIds: [], service, brightness, rollbacks: [] };
-    command.entityIds.push(entityId);
+    command.entityIds.push(...lightEntityIds(binding));
     command.rollbacks.push(() => {
       if (light?.level === level) light.level = previous;
     });

@@ -1,6 +1,7 @@
 import type { HassEntityState, HassEntityStates } from "home-assistant-js-websocket";
 
 import {
+  lightEntityIds,
   entryBindings,
   homePageBindings,
   roomBindingFor,
@@ -240,10 +241,25 @@ function syncRoom(
           }
         : undefined,
     );
-  if (changed(binding?.lights.map((light) => light.entityId) ?? []))
+  if (changed(binding?.lights.flatMap(lightEntityIds) ?? []))
     room.lights = retainEqual(
       room.lights,
-      (binding?.lights ?? []).flatMap((light) => {
+      (binding?.lights ?? []).flatMap<Room["lights"][number]>((light) => {
+        if (light.additionalSwitches) {
+          const switches = lightEntityIds(light)
+            .map((id) => entities[id])
+            .filter(available);
+          if (!switches.length) return [];
+          return [
+            {
+              id: light.lightId,
+              entityId: light.entityId,
+              name: light.name ?? entityName(switches[0]!),
+              dimmable: false,
+              level: switches.some((member) => member.state === "on") ? 100 : 0,
+            },
+          ];
+        }
         const entity = entities[light.entityId];
         if (!available(entity)) return [];
         const modes = entity.attributes.supported_color_modes;
