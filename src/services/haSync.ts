@@ -100,10 +100,10 @@ function cameraSnapshot(entity: HassEntityState, baseUrl: string): string | unde
   return `${baseUrl}/api/camera_proxy/${encodeURIComponent(entity.entity_id)}?token=${encodeURIComponent(token)}`;
 }
 
-function roomDevice(entity: HassEntityState, name = entityName(entity)): RoomDevice {
+function roomDevice(entity: HassEntityState): RoomDevice {
   return {
     id: entity.entity_id,
-    name,
+    name: entityName(entity),
     type: entity.entity_id.split(".")[0],
     available: available(entity),
     properties: [
@@ -211,7 +211,7 @@ function syncRoom(
         .flatMap((id) => {
           const entity = entities[id];
           if (!entity) return [];
-          const device = roomDevice(entity, binding?.deviceNames?.[id]);
+          const device = roomDevice(entity);
           const targets = binding?.deviceTargets?.[id];
           return [targets ? withTargets(device, targetCount(entities, targets)) : device];
         })
