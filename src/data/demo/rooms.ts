@@ -7,6 +7,8 @@ const readings: Omit<Room, "name" | "floor">[] = [
     lights: [
       { id: "livingroom-light", name: "Livingroom Light", level: 72 },
       { id: "livingroom-light-2", name: "Livingroom Light 2", level: 40 },
+      { id: "christmas-tree", name: "Christmas Tree", level: 0, dimmable: false },
+      { id: "tv-lightning", name: "TV Lightning", level: 0 },
     ],
     temp: 21.5,
     target: 21.5,

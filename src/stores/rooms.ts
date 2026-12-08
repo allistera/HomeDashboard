@@ -97,6 +97,7 @@ export const useRoomsStore = defineStore("rooms", {
   state: (): RoomsState =>
     structuredClone({
       rooms: demoRooms,
+      lightScenes: [],
       selectedRoomId: "living-room",
       washingWeatherOk: false,
       outsideTempFromHa: null,

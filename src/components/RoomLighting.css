@@ -11,6 +11,16 @@
   overflow-wrap: anywhere;
 }
 
+.room-light__name-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
 .room-light > .brightness-slider {
   grid-column: 3;
   min-width: 0;

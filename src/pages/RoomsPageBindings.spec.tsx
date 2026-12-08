@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
+import * as transport from "@/services/haTransport";
 import RoomsPage from "@/pages/RoomsPage";
 import { applyEntities } from "@/services/haSync";
 import { entity, entityStates } from "@/services/haTestSupport";
@@ -70,7 +71,9 @@ describe("RoomsPage Home Assistant inventory", () => {
     const backlight = entity("light.living_room_tv_backlight", "on", {
       friendly_name: "TV Backlight",
     });
-    applyEntities(entityStates(livingRoom, diningRoom, backlight));
+    const tree = entity("switch.fan_plug", "off", { friendly_name: "Fan Plug" });
+    const tvLightning = entity("light.living_room_tv_lightning", "off");
+    applyEntities(entityStates(livingRoom, diningRoom, backlight, tree, tvLightning));
 
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
@@ -79,6 +82,8 @@ describe("RoomsPage Home Assistant inventory", () => {
         "Livingroom Light",
         "Dining Room",
         "TV Backlight",
+        "Christmas Tree",
+        "TV Lightning",
       ]);
       const backlightToggle = wrapper.get('[aria-label="TV Backlight power"]');
       expect(backlightToggle.attributes("aria-checked")).toBe("true");
@@ -87,6 +92,38 @@ describe("RoomsPage Home Assistant inventory", () => {
       expect(backlightToggle.attributes("aria-checked")).toBe("false");
     } finally {
       wrapper.unmount();
+    }
+  });
+
+  it("lists and activates only scenes and effects available to the selected light", async () => {
+    const light = entity("light.living_room_tv_lightning", "off", { effect_list: ["Aurora"] });
+    const scene = entity("scene.movie", "unknown", {
+      friendly_name: "Movie",
+      entity_id: [light.entity_id],
+    });
+    const nebula = entity("scene.living_room_tv_lightning_nebula", "unknown", {
+      friendly_name: "Nebula",
+    });
+    const other = entity("scene.kitchen", "unknown", { entity_id: ["switch.kitchen_light"] });
+    const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
+    applyEntities(entityStates(light, scene, nebula, other));
+    const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
+    try {
+      await wrapper.get(".room-light__name-button").trigger("click");
+      const buttons = wrapper.get('[aria-label="TV Lightning scenes"]').findAll("button");
+      expect(buttons.map((button) => button.text())).toEqual(["Movie", "Nebula", "Aurora"]);
+      await buttons[0]!.trigger("click");
+      expect(send).toHaveBeenLastCalledWith("scene.movie", "turn_on");
+      await buttons[1]!.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(nebula.entity_id, "turn_on");
+      await buttons[2]!.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(light.entity_id, "turn_on", { effect: "Aurora" });
+      applyEntities(entityStates({ ...light, attributes: {} }, other));
+      await nextTick();
+      expect(wrapper.find('[aria-label="TV Lightning scenes"]').exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+      send.mockRestore();
     }
   });
 

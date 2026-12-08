@@ -80,6 +80,16 @@ function reading(entities: HassEntityStates, binding?: EntityProperty): number |
   return numeric(binding?.attribute ? entity.attributes[binding.attribute] : entity.state);
 }
 
+// Some integrations identify a light's scenes by name and omit the member list.
+const sceneLightIds = roomBindings
+  .flatMap((room) => room.lights.map((light) => light.entityId))
+  .filter((id) => id.startsWith("light.") || id.startsWith("switch."))
+  .sort((a, b) => b.length - a.length);
+
+function isSceneId(id: string): id is `scene.${string}` {
+  return id.startsWith("scene.");
+}
+
 function entityName(entity: HassEntityState): string {
   return entity.attributes.friendly_name ?? entity.entity_id.split(".")[1].replaceAll("_", " ");
 }
@@ -243,7 +253,11 @@ function syncRoom(
         return [
           {
             id: light.lightId,
-            name: entityName(entity).trim(),
+            entityId: light.entityId,
+            effects: Array.isArray(entity.attributes.effect_list)
+              ? entity.attributes.effect_list.map(String).filter(Boolean)
+              : undefined,
+            name: light.name ?? entityName(entity).trim(),
             dimmable,
             colour: lightColour(
               entity,
@@ -396,6 +410,33 @@ function syncEntities(entities: HassEntityStates, areas: Map<string, string>): v
   const baseUrlChanged = initial || cached.baseUrl !== baseUrl;
   const anyChanged = (ids: (string | undefined)[]) =>
     initial || ids.some((id) => id !== undefined && changed.has(id));
+  if (initial || [...changed].some((id) => id.startsWith("scene."))) {
+    rooms.lightScenes = retainEqual(
+      rooms.lightScenes,
+      Object.values(entities)
+        .flatMap((scene) => {
+          const id = scene.entity_id;
+          const members = scene.attributes.entity_id;
+          // A scene can report "unknown" until first activated.
+          if (!isSceneId(id) || scene.state === "unavailable") return [];
+          let memberIds: string[] = Array.isArray(members) ? members.map(String) : [];
+          if (!memberIds.length) {
+            const slug = id.slice("scene.".length);
+            const match = sceneLightIds.find((light) => slug.startsWith(light.split(".")[1] + "_"));
+            if (!match) return [];
+            memberIds = [match];
+          }
+          return [
+            {
+              id,
+              name: entityName(scene),
+              members: memberIds,
+            },
+          ];
+        })
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
+  }
   rooms.mode = "live";
   const washingBinding = homePageBindings.washingWeather;
   const washing = washingBinding && entities[washingBinding.entityId];
