@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
+import * as transport from "@/services/haTransport";
 import RoomsPage from "@/pages/RoomsPage";
 import { applyEntities } from "@/services/haSync";
 import { entity, entityStates } from "@/services/haTestSupport";
@@ -91,6 +92,33 @@ describe("RoomsPage Home Assistant inventory", () => {
       expect(backlightToggle.attributes("aria-checked")).toBe("false");
     } finally {
       wrapper.unmount();
+    }
+  });
+
+  it("lists and activates only scenes and effects available to the selected light", async () => {
+    const light = entity("light.living_room_tv_lightning", "off", { effect_list: ["Aurora"] });
+    const scene = entity("scene.movie", "unknown", {
+      friendly_name: "Movie",
+      entity_id: [light.entity_id],
+    });
+    const other = entity("scene.kitchen", "unknown", { entity_id: ["switch.kitchen_light"] });
+    const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
+    applyEntities(entityStates(light, scene, other));
+    const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
+    try {
+      await wrapper.get(".room-light__name-button").trigger("click");
+      const buttons = wrapper.get('[aria-label="TV Lightning scenes"]').findAll("button");
+      expect(buttons.map((button) => button.text())).toEqual(["Movie", "Aurora"]);
+      await buttons[0]!.trigger("click");
+      expect(send).toHaveBeenLastCalledWith("scene.movie", "turn_on");
+      await buttons[1]!.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(light.entity_id, "turn_on", { effect: "Aurora" });
+      applyEntities(entityStates({ ...light, attributes: {} }, other));
+      await nextTick();
+      expect(wrapper.find('[aria-label="TV Lightning scenes"]').exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+      send.mockRestore();
     }
   });
 

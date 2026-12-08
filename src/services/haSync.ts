@@ -80,6 +80,10 @@ function reading(entities: HassEntityStates, binding?: EntityProperty): number |
   return numeric(binding?.attribute ? entity.attributes[binding.attribute] : entity.state);
 }
 
+function isSceneId(id: string): id is `scene.${string}` {
+  return id.startsWith("scene.");
+}
+
 function entityName(entity: HassEntityState): string {
   return entity.attributes.friendly_name ?? entity.entity_id.split(".")[1].replaceAll("_", " ");
 }
@@ -243,6 +247,10 @@ function syncRoom(
         return [
           {
             id: light.lightId,
+            entityId: light.entityId,
+            effects: Array.isArray(entity.attributes.effect_list)
+              ? entity.attributes.effect_list.map(String).filter(Boolean)
+              : undefined,
             name: light.name ?? entityName(entity).trim(),
             dimmable,
             colour: lightColour(
@@ -396,6 +404,26 @@ function syncEntities(entities: HassEntityStates, areas: Map<string, string>): v
   const baseUrlChanged = initial || cached.baseUrl !== baseUrl;
   const anyChanged = (ids: (string | undefined)[]) =>
     initial || ids.some((id) => id !== undefined && changed.has(id));
+  if (initial || [...changed].some((id) => id.startsWith("scene."))) {
+    rooms.lightScenes = retainEqual(
+      rooms.lightScenes,
+      Object.values(entities)
+        .flatMap((scene) => {
+          const id = scene.entity_id;
+          const members = scene.attributes.entity_id;
+          // A scene can report "unknown" until first activated.
+          if (!isSceneId(id) || scene.state === "unavailable" || !Array.isArray(members)) return [];
+          return [
+            {
+              id,
+              name: entityName(scene),
+              members: members.map(String),
+            },
+          ];
+        })
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
+  }
   rooms.mode = "live";
   const washingBinding = homePageBindings.washingWeather;
   const washing = washingBinding && entities[washingBinding.entityId];

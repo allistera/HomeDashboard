@@ -1,4 +1,5 @@
 import { defineComponent, onScopeDispose, ref, watch, type PropType } from "vue";
+import { haCallService } from "@/services/haTransport";
 import LightColourPicker from "@/components/LightColourPicker";
 import ToggleSwitch from "@/components/ToggleSwitch";
 import type { LightColourSetting, Room } from "@/models/rooms";
@@ -83,11 +84,35 @@ export default defineComponent({
               const pickerId = `light-colour-${room.id}-${light.id}`;
               const open = expandedLightId.value === light.id;
               const swatch = light.colour?.swatch;
+              const entityId = light.entityId;
+              const scenes = entityId
+                ? rooms.lightScenes.filter((scene) => scene.members.includes(entityId))
+                : [];
+              const hasScenes = scenes.length > 0 || Boolean(light.effects?.length);
+              const togglePicker = (event: MouseEvent) => {
+                if (open) closePicker();
+                else {
+                  if (event.currentTarget instanceof HTMLButtonElement)
+                    opener = event.currentTarget;
+                  expandedLightId.value = light.id;
+                }
+              };
               return (
                 <div class="room-light-group" key={light.id}>
                   <div class={["row", "room-light", { "row--dim": level === 0 }]}>
                     <span class="row__name" style={{ fontSize: "19px" }}>
-                      {light.name}
+                      {hasScenes || light.colour ? (
+                        <button
+                          class="room-light__name-button"
+                          type="button"
+                          aria-expanded={open}
+                          onClick={togglePicker}
+                        >
+                          {light.name}
+                        </button>
+                      ) : (
+                        light.name
+                      )}
                     </span>
                     {light.colour && (
                       <button
@@ -102,14 +127,7 @@ export default defineComponent({
                         aria-label={`Change ${light.name} colour`}
                         aria-expanded={open}
                         aria-controls={open ? pickerId : undefined}
-                        onClick={(event) => {
-                          if (open) closePicker();
-                          else {
-                            if (event.currentTarget instanceof HTMLButtonElement)
-                              opener = event.currentTarget;
-                            expandedLightId.value = light.id;
-                          }
-                        }}
+                        onClick={togglePicker}
                       />
                     )}
                     {light.dimmable !== false && (
@@ -156,6 +174,41 @@ export default defineComponent({
                       }
                       onClose={closePicker}
                     />
+                  )}
+                  {open && hasScenes && (
+                    <section
+                      class="colour-picker"
+                      aria-label={`${light.name} scenes`}
+                      onKeydown={(event) => {
+                        if (event.key === "Escape") closePicker();
+                      }}
+                    >
+                      <span class="label">Scenes</span>
+                      <div class="colour-picker__presets">
+                        {scenes.map((scene) => (
+                          <button
+                            type="button"
+                            class="btn"
+                            key={scene.id}
+                            onClick={() => void haCallService(scene.id, "turn_on")}
+                          >
+                            {scene.name}
+                          </button>
+                        ))}
+                        {light.effects?.map((effect) => (
+                          <button
+                            type="button"
+                            class="btn"
+                            key={`effect-${effect}`}
+                            onClick={() =>
+                              entityId && void haCallService(entityId, "turn_on", { effect })
+                            }
+                          >
+                            {effect}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
                   )}
                 </div>
               );

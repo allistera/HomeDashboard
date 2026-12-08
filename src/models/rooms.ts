@@ -15,6 +15,8 @@ export interface LightColour {
 }
 
 export interface Light {
+  entityId?: `${string}.${string}`;
+  effects?: string[];
   id: string;
   name: string;
   level: number;
@@ -75,6 +77,7 @@ export interface RoomCamera {
 }
 
 export interface RoomsState {
+  lightScenes: { id: `scene.${string}`; name: string; members: string[] }[];
   rooms: Room[];
   selectedRoomId: string;
   washingWeatherOk: boolean | null;
