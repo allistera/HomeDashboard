@@ -80,6 +80,12 @@ function reading(entities: HassEntityStates, binding?: EntityProperty): number |
   return numeric(binding?.attribute ? entity.attributes[binding.attribute] : entity.state);
 }
 
+// Some integrations identify a light's scenes by name and omit the member list.
+const sceneLightIds = roomBindings
+  .flatMap((room) => room.lights.map((light) => light.entityId))
+  .filter((id) => id.startsWith("light.") || id.startsWith("switch."))
+  .sort((a, b) => b.length - a.length);
+
 function isSceneId(id: string): id is `scene.${string}` {
   return id.startsWith("scene.");
 }
@@ -412,12 +418,19 @@ function syncEntities(entities: HassEntityStates, areas: Map<string, string>): v
           const id = scene.entity_id;
           const members = scene.attributes.entity_id;
           // A scene can report "unknown" until first activated.
-          if (!isSceneId(id) || scene.state === "unavailable" || !Array.isArray(members)) return [];
+          if (!isSceneId(id) || scene.state === "unavailable") return [];
+          let memberIds: string[] = Array.isArray(members) ? members.map(String) : [];
+          if (!memberIds.length) {
+            const slug = id.slice("scene.".length);
+            const match = sceneLightIds.find((light) => slug.startsWith(light.split(".")[1] + "_"));
+            if (!match) return [];
+            memberIds = [match];
+          }
           return [
             {
               id,
               name: entityName(scene),
-              members: members.map(String),
+              members: memberIds,
             },
           ];
         })

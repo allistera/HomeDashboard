@@ -101,17 +101,22 @@ describe("RoomsPage Home Assistant inventory", () => {
       friendly_name: "Movie",
       entity_id: [light.entity_id],
     });
+    const nebula = entity("scene.living_room_tv_lightning_nebula", "unknown", {
+      friendly_name: "Nebula",
+    });
     const other = entity("scene.kitchen", "unknown", { entity_id: ["switch.kitchen_light"] });
     const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
-    applyEntities(entityStates(light, scene, other));
+    applyEntities(entityStates(light, scene, nebula, other));
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
       await wrapper.get(".room-light__name-button").trigger("click");
       const buttons = wrapper.get('[aria-label="TV Lightning scenes"]').findAll("button");
-      expect(buttons.map((button) => button.text())).toEqual(["Movie", "Aurora"]);
+      expect(buttons.map((button) => button.text())).toEqual(["Movie", "Nebula", "Aurora"]);
       await buttons[0]!.trigger("click");
       expect(send).toHaveBeenLastCalledWith("scene.movie", "turn_on");
       await buttons[1]!.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(nebula.entity_id, "turn_on");
+      await buttons[2]!.trigger("click");
       expect(send).toHaveBeenLastCalledWith(light.entity_id, "turn_on", { effect: "Aurora" });
       applyEntities(entityStates({ ...light, attributes: {} }, other));
       await nextTick();
