@@ -49,7 +49,7 @@ export const roomBindings: RoomBinding[] = [
       { lightId: "tv-backlight", entityId: "light.living_room_tv_backlight" },
       {
         lightId: "christmas-tree",
-        entityId: "light.living_room_christmas_tree_lights",
+        entityId: "light.living_room_christmas_tree_lights_2",
         name: "Christmas Tree",
       },
       { lightId: "tv-lightning", entityId: "light.living_room_tv_lightning", name: "TV Lightning" },

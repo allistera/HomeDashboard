@@ -71,8 +71,8 @@ describe("RoomsPage Home Assistant inventory", () => {
     const backlight = entity("light.living_room_tv_backlight", "on", {
       friendly_name: "TV Backlight",
     });
-    const tree = entity("light.living_room_christmas_tree_lights", "off", {
-      friendly_name: "Living Room Christmas Tree Lights",
+    const tree = entity("light.living_room_christmas_tree_lights_2", "off", {
+      friendly_name: "Christmas Tree Lights",
     });
     const tvLightning = entity("light.living_room_tv_lightning", "off");
     applyEntities(entityStates(livingRoom, diningRoom, backlight, tree, tvLightning));
@@ -98,7 +98,7 @@ describe("RoomsPage Home Assistant inventory", () => {
   });
 
   it("controls the Christmas Tree light group with one toggle and follows its reported state", async () => {
-    const group = entity("light.living_room_christmas_tree_lights", "off");
+    const group = entity("light.living_room_christmas_tree_lights_2", "off");
     const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
     applyEntities(entityStates(group));
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
