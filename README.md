@@ -52,8 +52,9 @@ The dashboard's room, weather, presence, and security bindings are in
 choose which Home Assistant entity IDs appear in its **Devices** list and counts. Each row displays
 the entity’s current state, including its unit when available. An empty list shows no devices. Room cameras and activity use Home Assistant area assignments. The Living room prefers the front door camera (`camera.front_door_live`) when present.
 Media players appear in the room’s playback controls and are excluded from the Devices list and counts.
-Light entities appear under **Lights** and are excluded from device counts. The living room’s **Christmas Tree** toggle controls both `switch.fan_plug` and
-`switch.living_room_power_socket` and shows on when either switch is on. The kitchen uses
+Light entities appear under **Lights** and are excluded from device counts. The living room’s **Christmas Tree** toggle uses the Home Assistant light group
+`light.living_room_christmas_tree_lights`. It shows on when either member is on
+(`light.living_room_christmas_tree` or `light.living_room_tree_top_lights`). The kitchen uses
 `switch.kitchen_light` for on/off control. Select a light's colour swatch to adjust
 its colour or white temperature, depending on the modes the light reports. **Apply to room**
 sends the selected setting to every compatible light in that room. Click a light's name to see **Scenes** when available.

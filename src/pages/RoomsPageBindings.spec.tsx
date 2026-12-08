@@ -71,7 +71,9 @@ describe("RoomsPage Home Assistant inventory", () => {
     const backlight = entity("light.living_room_tv_backlight", "on", {
       friendly_name: "TV Backlight",
     });
-    const tree = entity("switch.fan_plug", "off", { friendly_name: "Fan Plug" });
+    const tree = entity("light.living_room_christmas_tree_lights", "off", {
+      friendly_name: "Living Room Christmas Tree Lights",
+    });
     const tvLightning = entity("light.living_room_tv_lightning", "off");
     applyEntities(entityStates(livingRoom, diningRoom, backlight, tree, tvLightning));
 
@@ -95,33 +97,24 @@ describe("RoomsPage Home Assistant inventory", () => {
     }
   });
 
-  it("controls both Christmas Tree switches with one toggle and follows either switch", async () => {
-    const fan = entity("switch.fan_plug", "off");
-    const socket = entity("switch.living_room_power_socket", "off");
+  it("controls the Christmas Tree light group with one toggle and follows its reported state", async () => {
+    const group = entity("light.living_room_christmas_tree_lights", "off");
     const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
-    applyEntities(entityStates(fan, socket));
+    applyEntities(entityStates(group));
     const wrapper = mount(RoomsPage, { global: { plugins: [pinia] } });
     try {
       const toggle = wrapper.get('[aria-label="Christmas Tree power"]');
       expect(toggle.attributes("aria-checked")).toBe("false");
       await toggle.trigger("click");
-      expect(send).toHaveBeenLastCalledWith(
-        [fan.entity_id, socket.entity_id],
-        "turn_on",
-        undefined,
-      );
-      applyEntities(entityStates(fan, { ...socket, state: "on" }));
+      expect(send).toHaveBeenLastCalledWith(group.entity_id, "turn_on", undefined);
+      applyEntities(entityStates({ ...group, state: "on" }));
       await nextTick();
       expect(toggle.attributes("aria-checked")).toBe("true");
       await toggle.trigger("click");
-      expect(send).toHaveBeenLastCalledWith(
-        [fan.entity_id, socket.entity_id],
-        "turn_off",
-        undefined,
-      );
-      applyEntities(entityStates({ ...socket, state: "on" }));
+      expect(send).toHaveBeenLastCalledWith(group.entity_id, "turn_off", undefined);
+      applyEntities(entityStates(group));
       await nextTick();
-      expect(toggle.attributes("aria-checked")).toBe("true");
+      expect(toggle.attributes("aria-checked")).toBe("false");
     } finally {
       wrapper.unmount();
       send.mockRestore();

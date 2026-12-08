@@ -5,17 +5,6 @@ export interface EntityProperty {
   attribute?: string;
 }
 
-interface LightBinding {
-  lightId: string;
-  entityId: EntityId;
-  additionalSwitches?: `switch.${string}`[];
-  name?: string;
-}
-
-export function lightEntityIds(light: LightBinding): EntityId[] {
-  return [light.entityId, ...(light.additionalSwitches ?? [])];
-}
-
 interface RoomBinding {
   roomId: string;
   areas: string[];
@@ -25,7 +14,7 @@ interface RoomBinding {
   deviceTargets?: Partial<Record<EntityId, EntityId[]>>;
   name?: string;
   floor?: string;
-  lights: LightBinding[];
+  lights: { lightId: string; entityId: EntityId; name?: string }[];
   temperature?: EntityProperty;
   camera?: EntityId;
   climate?: EntityId;
@@ -60,8 +49,7 @@ export const roomBindings: RoomBinding[] = [
       { lightId: "tv-backlight", entityId: "light.living_room_tv_backlight" },
       {
         lightId: "christmas-tree",
-        entityId: "switch.fan_plug",
-        additionalSwitches: ["switch.living_room_power_socket"],
+        entityId: "light.living_room_christmas_tree_lights",
         name: "Christmas Tree",
       },
       { lightId: "tv-lightning", entityId: "light.living_room_tv_lightning", name: "TV Lightning" },
@@ -173,7 +161,7 @@ export function roomEntityIds(roomId: string): string[] {
   const binding = roomBindingFor(roomId);
   if (!binding) return [];
   return [
-    ...binding.lights.flatMap(lightEntityIds),
+    ...binding.lights.map((light) => light.entityId),
     binding.temperature?.entityId,
     binding.climate,
     binding.media,
