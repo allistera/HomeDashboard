@@ -14,23 +14,23 @@
     "format:check": "oxfmt --check . && prettier --check \"**/*.{css,html,json,md}\""
   },
   "dependencies": {
-    "hls.js": "^1.7.4",
-    "home-assistant-js-websocket": "^9.9.0",
+    "hls.js": "^1.7.5",
+    "home-assistant-js-websocket": "^9.10.0",
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
-    "vue-router": "^5.6.1"
+    "vue-router": "^5.7.1"
   },
   "devDependencies": {
-    "@oxlint/plugins": "^1.96.0",
-    "@types/node": "^26.6.11",
+    "@oxlint/plugins": "^1.98.0",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue-jsx": "^5.1.7",
     "@vue/test-utils": "^2.6.0",
-    "jsdom": "^31.0.1",
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
-    "prettier": "^3.10.2",
+    "jsdom": "^31.3.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.3",
     "vitest": "^5.1.2"
   },
   "overrides": {
