@@ -5,5 +5,6 @@ export const roomDefinitions = [
   { id: "bedroom", name: "Main Bedroom", floor: "First floor" },
   { id: "jaicobs-room", name: "Jaicobs Room", floor: "First floor" },
   { id: "elsies-room", name: "Elsies Room", floor: "First floor" },
+  { id: "bathroom", name: "Bathroom", floor: "First floor" },
   { id: "garden", name: "Garden", floor: "Outside" },
 ];

@@ -71,9 +71,8 @@ describe("rooms store", () => {
 
     rooms.setHomeClimateValues(null, null, null);
     expect(rooms.outsideTemp).toBe(12);
-    const inside = rooms.rooms.filter((room) => room.id !== "garden");
-    const average = inside.reduce((sum, room) => sum + (room.temp ?? 0), 0) / inside.length;
-    expect(rooms.houseTemp).toBe(Math.round(average * 2) / 2);
+    // The garden and rooms without a reading, such as the bathroom, don't affect the average.
+    expect(rooms.houseTemp).toBe(20.5);
     expect(rooms.houseTarget).toBe(21.5);
   });
 
