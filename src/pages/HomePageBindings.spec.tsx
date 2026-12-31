@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import { routerKey } from "vue-router";
 
 import HomePage from "@/pages/HomePage";
 import { formatUkDate } from "@/composables/useClock";
@@ -111,10 +112,14 @@ describe("HomePage bindings", () => {
   it("controls the Bathroom switch from Home and follows its reported state", async () => {
     const light = entity("switch.bathroom_light", "off");
     const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
+    const push = vi.fn();
     applyEntities(entityStates(light));
-    const wrapper = mount(HomePage, { global: { plugins: [pinia] } });
+    const wrapper = mount(HomePage, {
+      global: { plugins: [pinia], provide: { [routerKey]: { push } } },
+    });
     try {
-      expect(wrapper.get('[aria-label="View Bathroom"]').text()).toBe("Bathroom");
+      const room = wrapper.get('[aria-label="View Bathroom"]');
+      expect(room.text()).toBe("Bathroom");
       const toggle = wrapper.get('[aria-label="Bathroom lights"]');
       expect(toggle.attributes("aria-checked")).toBe("false");
       await toggle.trigger("click");
@@ -123,6 +128,7 @@ describe("HomePage bindings", () => {
       await toggle.trigger("click");
       expect(send).toHaveBeenLastCalledWith(light.entity_id, "turn_off", undefined);
       expect(wrapper.get(".room-light-status").text()).toBe("Light off");
+      expect(push).not.toHaveBeenCalled();
 
       applyEntities(entityStates({ ...light, state: "on" }));
       await nextTick();
@@ -130,6 +136,10 @@ describe("HomePage bindings", () => {
       applyEntities(entityStates({ ...light, state: "unavailable" }));
       await nextTick();
       expect(wrapper.find('[aria-label="Bathroom lights"]').exists()).toBe(false);
+
+      await room.trigger("click");
+      expect(useRoomsStore().selectedRoomId).toBe("bathroom");
+      expect(push).toHaveBeenCalledWith("/rooms");
     } finally {
       wrapper.unmount();
       send.mockRestore();
