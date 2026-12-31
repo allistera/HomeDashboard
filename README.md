@@ -55,8 +55,9 @@ Room temperatures appear in the subtitle and are excluded from the Devices list 
 Media players appear in the room’s playback controls and are excluded from the Devices list and counts.
 Light entities appear under **Lights** and are excluded from device counts. The living room’s **Christmas Tree** toggle uses the Home Assistant light group
 `light.living_room_christmas_tree_lights_2`. It shows on when either member is on
-(`light.living_room_christmas_tree` or `light.living_room_tree_top_lights`). The kitchen uses
-`switch.kitchen_light` for on/off control. Select a light's colour swatch to adjust
+(`light.living_room_christmas_tree` or `light.living_room_tree_top_lights`). The Kitchen and Bathroom
+toggles use `switch.kitchen_light` and `switch.bathroom_light` for on/off control.
+Select a light's colour swatch to adjust
 its colour or white temperature, depending on the modes the light reports. **Apply to room**
 sends the selected setting to every compatible light in that room. Click a light's name to see **Scenes** when available.
 Selecting a Home Assistant scene activates it for all its members. Selecting a light effect applies

@@ -94,6 +94,16 @@ const readings: Omit<Room, "name" | "floor">[] = [
     offlineCount: 0,
   },
   {
+    id: "bathroom",
+    lights: [{ id: "bathroom-light", name: "Bathroom Light", level: 0, dimmable: false }],
+    temp: null,
+    target: null,
+    meta: "",
+    events: [],
+    deviceCount: 1,
+    offlineCount: 0,
+  },
+  {
     id: "garden",
     lights: [],
     temp: 12.0,

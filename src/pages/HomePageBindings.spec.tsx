@@ -1,12 +1,14 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import { routerKey } from "vue-router";
 
 import HomePage from "@/pages/HomePage";
 import { formatUkDate } from "@/composables/useClock";
 import { applyEntities } from "@/services/haSync";
 import { entity, entityStates } from "@/services/haTestSupport";
+import * as transport from "@/services/haTransport";
 import { useRoomsStore } from "@/stores/rooms";
 import { useSecurityStore } from "@/stores/security";
 import { useSettingsStore } from "@/stores/settings";
@@ -104,6 +106,43 @@ describe("HomePage bindings", () => {
       expect(wrapper.get('[aria-label="View Jaicobs Room"] .row__meta').text()).toBe("18.4°");
     } finally {
       wrapper.unmount();
+    }
+  });
+
+  it("controls the Bathroom switch from Home and follows its reported state", async () => {
+    const light = entity("switch.bathroom_light", "off");
+    const send = vi.spyOn(transport, "haCallService").mockResolvedValue("sent");
+    const push = vi.fn();
+    applyEntities(entityStates(light));
+    const wrapper = mount(HomePage, {
+      global: { plugins: [pinia], provide: { [routerKey]: { push } } },
+    });
+    try {
+      const room = wrapper.get('[aria-label="View Bathroom"]');
+      expect(room.text()).toBe("Bathroom");
+      const toggle = wrapper.get('[aria-label="Bathroom lights"]');
+      expect(toggle.attributes("aria-checked")).toBe("false");
+      await toggle.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(light.entity_id, "turn_on", undefined);
+      expect(wrapper.get(".room-light-status").text()).toBe("Light on");
+      await toggle.trigger("click");
+      expect(send).toHaveBeenLastCalledWith(light.entity_id, "turn_off", undefined);
+      expect(wrapper.get(".room-light-status").text()).toBe("Light off");
+      expect(push).not.toHaveBeenCalled();
+
+      applyEntities(entityStates({ ...light, state: "on" }));
+      await nextTick();
+      expect(toggle.attributes("aria-checked")).toBe("true");
+      applyEntities(entityStates({ ...light, state: "unavailable" }));
+      await nextTick();
+      expect(wrapper.find('[aria-label="Bathroom lights"]').exists()).toBe(false);
+
+      await room.trigger("click");
+      expect(useRoomsStore().selectedRoomId).toBe("bathroom");
+      expect(push).toHaveBeenCalledWith("/rooms");
+    } finally {
+      wrapper.unmount();
+      send.mockRestore();
     }
   });
 

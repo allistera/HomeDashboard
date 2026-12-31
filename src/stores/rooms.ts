@@ -130,8 +130,11 @@ export const useRoomsStore = defineStore("rooms", {
     },
     houseTemp(state): number | null {
       if (state.mode === "live" || state.houseTempFromHa !== null) return state.houseTempFromHa;
-      const inside = state.rooms.filter((r) => r.id !== outdoorRoomId);
-      const avg = inside.reduce((sum, r) => sum + (r.temp ?? 0), 0) / inside.length;
+      const inside = state.rooms.flatMap((room) =>
+        room.id !== outdoorRoomId && room.temp !== null ? [room.temp] : [],
+      );
+      if (!inside.length) return null;
+      const avg = inside.reduce((sum, temp) => sum + temp, 0) / inside.length;
       return Math.round(avg * 2) / 2;
     },
     houseTarget(state): number | null {

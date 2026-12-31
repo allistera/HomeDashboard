@@ -15,7 +15,7 @@ describe("FloorsPage", () => {
     const wrapper = mount(FloorsPage);
 
     expect(wrapper.text()).not.toContain("Blinds");
-    expect(wrapper.text()).toContain("2 STOREYS · 20 DEVICES");
+    expect(wrapper.text()).toContain("2 STOREYS · 21 DEVICES");
 
     await wrapper.get("button:nth-of-type(2)").trigger("click");
     expect(wrapper.text()).not.toContain("Blinds");

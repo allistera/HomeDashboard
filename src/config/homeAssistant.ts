@@ -110,6 +110,14 @@ export const roomBindings: RoomBinding[] = [
     temperature: { entityId: "sensor.elsie_s_room_temperature" },
   },
   {
+    roomId: "bathroom",
+    areas: ["Bathroom"],
+    deviceAllowlist: ["switch.bathroom_light"],
+    lights: [
+      { lightId: "bathroom-light", entityId: "switch.bathroom_light", name: "Bathroom Light" },
+    ],
+  },
+  {
     roomId: "garden",
     areas: ["Back Garden"],
     temperature: outdoorTemperature,
